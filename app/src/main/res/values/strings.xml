@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">MomenTV</string>
+    <string name="set_location_hint">Press OK to choose a city for the weather</string>
+    <string name="settings_title">Weather location</string>
+    <string name="search_hint">City name</string>
+    <string name="use_ip">Detect my location automatically</string>
+    <string name="no_results">No matching city found</string>
+    <string name="weather_clear">Clear</string>
+    <string name="weather_partly_cloudy">Partly cloudy</string>
+    <string name="weather_overcast">Overcast</string>
+    <string name="weather_fog">Fog</string>
+    <string name="weather_drizzle">Drizzle</string>
+    <string name="weather_rain">Rain</string>
+    <string name="weather_snow">Snow</string>
+    <string name="weather_thunderstorm">Thunderstorm</string>
+</resources>

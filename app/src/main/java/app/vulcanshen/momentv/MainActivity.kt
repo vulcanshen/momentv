@@ -1,0 +1,349 @@
+package app.vulcanshen.momentv
+
+import android.content.Context
+import android.os.Bundle
+import android.text.format.DateFormat
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.layout.width
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.time.temporal.ChronoUnit
+import java.time.temporal.WeekFields
+import java.util.Locale
+import java.time.format.TextStyle as JavaTextStyle
+
+private const val WALLPAPER_INTERVAL_MS = 10 * 60_000L
+private const val WEATHER_INTERVAL_MS = 30 * 60_000L
+private const val RETRY_MS = 60_000L
+
+private val shadowed = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(0f, 2f), 8f))
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        setContent {
+            MaterialTheme(colorScheme = darkColorScheme()) { MomentScreen() }
+        }
+    }
+}
+
+@Composable
+fun MomentScreen() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
+    var place by remember { mutableStateOf(loadPlace(prefs)) }
+    var weather by remember { mutableStateOf<Weather?>(null) }
+    var now by remember { mutableStateOf(LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)) }
+    var wallpaper by remember { mutableStateOf<ImageBitmap?>(null) }
+    var showSettings by remember { mutableStateOf(false) }
+    val focus = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
+            delay(1000)
+        }
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            val next = fetchWallpaper()
+            if (next != null) wallpaper = next
+            delay(if (next != null) WALLPAPER_INTERVAL_MS else RETRY_MS)
+        }
+    }
+    // First run: guess the city from the IP address until the user picks one.
+    LaunchedEffect(Unit) {
+        while (place == null) {
+            val found = locateByIp()
+            if (place == null && found != null) {
+                savePlace(prefs, found)
+                place = found
+            }
+            if (place == null) delay(RETRY_MS)
+        }
+    }
+    LaunchedEffect(place) {
+        val p = place ?: return@LaunchedEffect
+        weather = null
+        while (true) {
+            val latest = fetchWeather(p)
+            if (latest != null) weather = latest
+            delay(if (latest != null) WEATHER_INTERVAL_MS else RETRY_MS)
+        }
+    }
+    LaunchedEffect(showSettings) {
+        if (!showSettings) focus.requestFocus()
+    }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .focusRequester(focus)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                showSettings = true
+            }
+    ) {
+        Crossfade(wallpaper, Modifier.fillMaxSize(), tween(2000), label = "wallpaper") { image ->
+            if (image != null) {
+                Image(image, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            }
+        }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.65f))))
+        )
+        Column(Modifier.align(Alignment.BottomStart).padding(48.dp)) {
+            Text(
+                now.format(DateTimeFormatter.ofPattern("HH:mm")),
+                color = Color.White, fontSize = 112.sp, fontWeight = FontWeight.Light, style = shadowed,
+            )
+            Text(
+                now.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)),
+                color = Color.White, fontSize = 26.sp, style = shadowed,
+            )
+            Text(
+                weatherLine(place, weather),
+                Modifier.padding(top = 8.dp),
+                color = Color.White, fontSize = 22.sp, style = shadowed,
+            )
+        }
+        MonthCalendar(now.toLocalDate(), Modifier.align(Alignment.BottomEnd).padding(48.dp))
+        weather?.let { WeekForecast(it.days, now.toLocalDate(), Modifier.align(Alignment.TopStart).padding(48.dp)) }
+    }
+
+    if (showSettings) {
+        SettingsDialog(
+            onPick = {
+                savePlace(prefs, it)
+                place = it
+                showSettings = false
+            },
+            onDismiss = { showSettings = false },
+        )
+    }
+}
+
+@Composable
+private fun weatherLine(place: Place?, weather: Weather?): String {
+    if (place == null) return stringResource(R.string.set_location_hint)
+    if (weather == null) return place.name
+    val (emoji, label) = weatherLook(weather.code)
+    return "$emoji ${weather.temp}°C  ${stringResource(label)}  ·  ${place.name}  ·  ${weather.days.first().high}° / ${weather.days.first().low}°"
+}
+
+@Composable
+fun WeekForecast(days: List<DayForecast>, today: LocalDate, modifier: Modifier = Modifier) {
+    val locale = Locale.getDefault()
+    Row(
+        modifier
+            .background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+            .padding(horizontal = 8.dp, vertical = 12.dp),
+    ) {
+        for (day in days) {
+            Column(Modifier.width(60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                // Today gets the same white highlight as in the calendar.
+                val isToday = day.date == today
+                Text(
+                    day.date.dayOfWeek.getDisplayName(JavaTextStyle.SHORT, locale),
+                    Modifier
+                        .background(if (isToday) Color.White else Color.Transparent, CircleShape)
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                    color = if (isToday) Color.Black else Color.White.copy(alpha = 0.7f),
+                    fontSize = 14.sp,
+                    fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
+                )
+                Text(weatherLook(day.code).first, Modifier.padding(vertical = 4.dp), fontSize = 24.sp)
+                Text("${day.high}°", color = Color.White, fontSize = 16.sp)
+                Text("${day.low}°", color = Color.White.copy(alpha = 0.6f), fontSize = 16.sp)
+            }
+        }
+    }
+}
+
+@Composable
+fun MonthCalendar(today: LocalDate, modifier: Modifier = Modifier) {
+    val locale = Locale.getDefault()
+    val firstDay = WeekFields.of(locale).firstDayOfWeek
+    val month = YearMonth.from(today)
+    val days = month.lengthOfMonth()
+    val offset = (month.atDay(1).dayOfWeek.value - firstDay.value + 7) % 7
+    val titlePattern = DateFormat.getBestDateTimePattern(locale, "yMMMM")
+
+    Column(
+        modifier
+            .background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            month.format(DateTimeFormatter.ofPattern(titlePattern, locale)),
+            Modifier.padding(bottom = 8.dp),
+            color = Color.White, fontSize = 20.sp,
+        )
+        Row {
+            for (i in 0 until 7) {
+                DayCell(firstDay.plus(i.toLong()).getDisplayName(JavaTextStyle.NARROW, locale), dimmed = true)
+            }
+        }
+        for (week in 0 until (offset + days + 6) / 7) {
+            Row {
+                for (column in 0 until 7) {
+                    val day = week * 7 + column - offset + 1
+                    DayCell(if (day in 1..days) day.toString() else "", highlighted = day == today.dayOfMonth)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayCell(text: String, highlighted: Boolean = false, dimmed: Boolean = false) {
+    Box(
+        Modifier
+            .padding(2.dp)
+            .size(34.dp)
+            .background(if (highlighted) Color.White else Color.Transparent, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text,
+            color = when {
+                highlighted -> Color.Black
+                dimmed -> Color.White.copy(alpha = 0.6f)
+                else -> Color.White
+            },
+            fontSize = 16.sp,
+            fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Normal,
+        )
+    }
+}
+
+@Composable
+fun SettingsDialog(onPick: (Place) -> Unit, onDismiss: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var query by remember { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<Place>?>(null) }
+    val firstResult = remember { FocusRequester() }
+
+    // Moving focus off the text field also closes the on-screen keyboard that would cover the results.
+    LaunchedEffect(results) {
+        if (!results.isNullOrEmpty()) firstResult.requestFocus()
+    }
+
+    // Pinned to the top of the screen so the TV on-screen keyboard does not cover it.
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(Modifier.fillMaxSize().padding(top = 24.dp), contentAlignment = Alignment.TopCenter) {
+            Column(
+                Modifier
+                    .width(460.dp)
+                    .background(Color(0xFF202124), RoundedCornerShape(16.dp))
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(stringResource(R.string.settings_title), color = Color.White, fontSize = 22.sp)
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    placeholder = { Text(stringResource(R.string.search_hint)) },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = {
+                        if (query.isNotBlank()) {
+                            scope.launch { results = searchPlaces(query, Locale.getDefault()) }
+                        }
+                    }),
+                )
+                results?.let { list ->
+                    if (list.isEmpty()) {
+                        Text(stringResource(R.string.no_results), color = Color.White.copy(alpha = 0.7f), fontSize = 16.sp)
+                    }
+                    list.forEachIndexed { i, found ->
+                        Action(
+                            listOf(found.name, found.region).filter { it.isNotEmpty() }.joinToString("  ·  "),
+                            if (i == 0) Modifier.focusRequester(firstResult) else Modifier,
+                        ) { onPick(found) }
+                    }
+                }
+                Action(stringResource(R.string.use_ip)) {
+                    scope.launch { locateByIp()?.let(onPick) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Action(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    Text(
+        text,
+        modifier
+            .fillMaxWidth()
+            .onFocusChanged { focused = it.isFocused }
+            .background(Color.White.copy(alpha = if (focused) 0.3f else 0.08f), RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .padding(12.dp),
+        color = Color.White,
+        fontSize = 18.sp,
+    )
+}

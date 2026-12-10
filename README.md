@@ -1,0 +1,51 @@
+# MomenTV
+
+給 Android TV 用的桌面時鐘：全螢幕顯示時間、日期、月曆、目前天氣和一週預報，背景照片每十分鐘隨機換一張。
+
+![MomenTV 畫面](docs/screenshot.png)
+
+## 安裝
+
+MomenTV 沒有上架 Google Play，要自己把 APK 送到電視上安裝。
+
+1. 到 [Releases](../../releases) 下載最新的 `MomenTV-x.y.z.apk`。
+2. 把檔案送到電視。可以在電視和手機（或電腦）都裝 [LocalSend](https://localsend.org) 來傳，也可以用 USB 隨身碟。
+3. 在電視上點開 APK。第一次安裝時，電視會要求你允許這個來源「安裝不明的應用程式」，照畫面指示開啟後再點一次。
+4. 安裝完成後，MomenTV 會出現在電視的應用程式列表裡。
+
+需要 Android TV 8.0 以上。
+
+## 使用
+
+- 打開就是全螢幕畫面，會讓螢幕保持開啟。
+- 第一次開啟時，會依網路位置猜測你所在的城市來顯示天氣。
+- 按遙控器的 **OK 鍵**可以換城市：輸入城市名稱後按鍵盤上的搜尋，再從結果裡選一個。
+- 介面語言跟著電視的系統語言，目前有繁體中文和英文。
+
+## 用到的網路服務
+
+MomenTV 不需要帳號，也不蒐集任何資料，但會連到下列服務：
+
+| 服務 | 用途 |
+|---|---|
+| [Open-Meteo](https://open-meteo.com) | 天氣資料、搜尋城市 |
+| [Lorem Picsum](https://picsum.photos) | 隨機背景照片 |
+| [ipwho.is](https://ipwho.is) | 依 IP 位址猜測所在城市（只在還沒選城市，或你選了「自動偵測我的所在地」時） |
+
+## 自己建置
+
+需要 JDK 17 以上和 Android SDK（platform 36）。
+
+```sh
+./gradlew assembleDebug
+```
+
+APK 會在 `app/build/outputs/apk/debug/`。
+
+## 發布
+
+推一個 `v` 開頭的 tag（例如 `v0.1.0`），GitHub Actions 就會建置簽章過的 APK 並建立 Release。簽章金鑰由 repo 的 secrets 提供：`KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`。
+
+## 授權
+
+以 [GPL-3.0](LICENSE) 授權釋出。
