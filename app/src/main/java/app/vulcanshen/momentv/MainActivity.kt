@@ -78,9 +78,11 @@ private const val WALLPAPER_INTERVAL_MS = 10 * 60_000L
 private const val WEATHER_INTERVAL_MS = 30 * 60_000L
 private const val RETRY_MS = 60_000L
 
-private val GRID_MARGIN = 32.dp
-private val GRID_GAP = 16.dp
-private val PANEL_PADDING = 20.dp
+private val SCREEN_MARGIN = 40.dp
+private val PANEL_PADDING = 16.dp
+private val TOP_ROW_HEIGHT = 136.dp
+private val FORECAST_WIDTH = 400.dp
+private val RIGHT_COLUMN_WIDTH = 292.dp
 
 private val shadowed = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(0f, 2f), 8f))
 
@@ -182,35 +184,32 @@ fun MomentScreen() {
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.3f))
         )
-        // A 2x2 grid with one outer margin and one gap, so the panel edges line up. The left column
-        // is wider for the forecast and the clock; the lower row is taller for a six-week month.
-        Column(Modifier.fillMaxSize().padding(GRID_MARGIN), verticalArrangement = Arrangement.spacedBy(GRID_GAP)) {
-            Row(Modifier.weight(2f), horizontalArrangement = Arrangement.spacedBy(GRID_GAP)) {
-                Panel(Modifier.weight(3f)) {
-                    weather?.let { WeekForecast(it.days, now.toLocalDate()) }
-                }
-                Panel(Modifier.weight(2f)) {
-                    TodayWeather(place, weather)
-                }
+        // Three compact panels pinned to the corners of one shared margin. The top two share a
+        // height and the right two share a width, so their edges line up; the rest is left to the photo.
+        Box(Modifier.fillMaxSize().padding(SCREEN_MARGIN)) {
+            Panel(Modifier.align(Alignment.TopStart).size(FORECAST_WIDTH, TOP_ROW_HEIGHT)) {
+                weather?.let { WeekForecast(it.days, now.toLocalDate()) }
             }
-            Row(Modifier.weight(3f), horizontalArrangement = Arrangement.spacedBy(GRID_GAP)) {
-                Column(
-                    Modifier.weight(3f).fillMaxSize(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        now.format(DateTimeFormatter.ofPattern("HH:mm")),
-                        color = Color.White, fontSize = 168.sp, fontWeight = FontWeight.Light, style = shadowed,
-                    )
-                    Text(
-                        now.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)),
-                        color = Color.White, fontSize = 30.sp, style = shadowed,
-                    )
-                }
-                Panel(Modifier.weight(2f)) {
-                    MonthCalendar(now.toLocalDate())
-                }
+            Panel(Modifier.align(Alignment.TopEnd).size(RIGHT_COLUMN_WIDTH, TOP_ROW_HEIGHT)) {
+                TodayWeather(place, weather)
+            }
+            Panel(Modifier.align(Alignment.BottomEnd).width(RIGHT_COLUMN_WIDTH)) {
+                MonthCalendar(now.toLocalDate())
+            }
+            // The clock is centered in what is left: below the top row, left of the calendar.
+            Column(
+                Modifier.fillMaxSize().padding(top = TOP_ROW_HEIGHT, end = RIGHT_COLUMN_WIDTH),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    now.format(DateTimeFormatter.ofPattern("HH:mm")),
+                    color = Color.White, fontSize = 168.sp, fontWeight = FontWeight.Light, style = shadowed,
+                )
+                Text(
+                    now.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)),
+                    color = Color.White, fontSize = 30.sp, style = shadowed,
+                )
             }
         }
     }
@@ -243,12 +242,11 @@ fun MomentScreen() {
     }
 }
 
-/** A translucent frame that fills its grid cell; every panel has the same inner padding. */
+/** A translucent frame; every panel has the same inner padding. */
 @Composable
 private fun Panel(modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
     Box(
         modifier
-            .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
             .padding(PANEL_PADDING),
         contentAlignment = Alignment.Center,
@@ -266,20 +264,20 @@ fun TodayWeather(place: Place?, weather: Weather?) {
         if (place == null) {
             Text(
                 stringResource(R.string.set_location_hint),
-                color = Color.White, fontSize = 20.sp, textAlign = TextAlign.Center,
+                color = Color.White, fontSize = 18.sp, textAlign = TextAlign.Center,
             )
             return@Column
         }
         if (weather != null) {
             val (emoji, label) = weatherLook(weather.code)
             val today = weather.days.first()
-            Text("$emoji ${weather.temp}°C", color = Color.White, fontSize = 68.sp, fontWeight = FontWeight.Light)
+            Text("$emoji ${weather.temp}°C", color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.Light)
             Text(
                 "${stringResource(label)}  ·  ${today.high}° / ${today.low}°",
-                color = Color.White, fontSize = 22.sp,
+                color = Color.White, fontSize = 20.sp,
             )
         }
-        Text(place.name, color = Color.White.copy(alpha = 0.7f), fontSize = 18.sp)
+        Text(place.name, color = Color.White.copy(alpha = 0.7f), fontSize = 16.sp)
     }
 }
 
@@ -290,7 +288,7 @@ fun WeekForecast(days: List<DayForecast>, today: LocalDate) {
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceBetween) {
         for (day in days) {
             Column(
-                Modifier.width(52.dp).fillMaxHeight(),
+                Modifier.width(48.dp).fillMaxHeight(),
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -302,12 +300,12 @@ fun WeekForecast(days: List<DayForecast>, today: LocalDate) {
                         .background(if (isToday) Color.White else Color.Transparent, CircleShape)
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                     color = if (isToday) Color.Black else Color.White.copy(alpha = 0.7f),
-                    fontSize = 16.sp,
+                    fontSize = 14.sp,
                     fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
                 )
-                Text(weatherLook(day.code).first, fontSize = 32.sp)
-                Text("${day.high}°", color = Color.White, fontSize = 20.sp)
-                Text("${day.low}°", color = Color.White.copy(alpha = 0.6f), fontSize = 20.sp)
+                Text(weatherLook(day.code).first, fontSize = 24.sp)
+                Text("${day.high}°", color = Color.White, fontSize = 16.sp)
+                Text("${day.low}°", color = Color.White.copy(alpha = 0.6f), fontSize = 16.sp)
             }
         }
     }
@@ -322,8 +320,8 @@ fun MonthCalendar(today: LocalDate) {
     val offset = (month.atDay(1).dayOfWeek.value - firstDay.value + 7) % 7
     val titlePattern = DateFormat.getBestDateTimePattern(locale, "yMMMM")
 
-    // Lines and days are spread edge to edge, so the gap to the frame is the same on every side.
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+    // Days are spread edge to edge, so the gap to the frame is the same on every side.
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             month.format(DateTimeFormatter.ofPattern(titlePattern, locale)),
             Modifier.fillMaxWidth(),
