@@ -1,9 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111827"/><stop offset="1" stop-color="#1F2A44"/></linearGradient>
-<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5B7DB8"/><stop offset="1" stop-color="#F2B880"/></linearGradient>
-<clipPath id="dial"><circle cx="256" cy="256" r="168"/></clipPath></defs><rect width="640" height="360" fill="url(#bg)"/>
-<g transform="translate(34,74) scale(0.414)"><rect width="512" height="512" rx="112" fill="url(#bg)" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="6"/><g clip-path="url(#dial)"><rect x="80" y="80" width="352" height="352" fill="url(#sky)"/>
-<path d="M80 432 V300 L170 232 L236 290 L310 214 L384 286 L432 256 V432 Z" fill="#33446B"/>
-<path d="M80 432 V352 L190 300 L290 350 L380 310 L432 336 V432 Z" fill="#1C2742"/></g>
-<circle cx="256" cy="256" r="168" fill="none" stroke="#FFFFFF" stroke-width="16"/>
-<path d="M256 150 V256 L326 296" fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/></g>
-<text x="278" y="204" font-family="Avenir Next" font-size="66" fill="#FFFFFF"><tspan font-weight="400">Momen</tspan><tspan font-weight="700">TV</tspan></text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070D22"/><stop offset="1" stop-color="#2F4C8F"/></linearGradient><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5B7DB8"/><stop offset="1" stop-color="#F2B880"/></linearGradient></defs><rect width="640" height="360" fill="url(#bg)"/><clipPath id="b"><circle cx="150" cy="180" r="112"/></clipPath><g clip-path="url(#b)"><rect x="38" y="68" width="224" height="224" fill="url(#sky)"/>
+<polygon points="32.7,297.3 32.7,209.3 92.7,164.0 136.7,202.7 186.0,152.0 235.3,200.0 267.3,180.0 267.3,297.3" fill="#33446B"/>
+<polygon points="32.7,297.3 32.7,244.0 106.0,209.3 172.7,242.7 232.7,216.0 267.3,233.3 267.3,297.3" fill="#1C2742"/></g>
+<circle cx="150" cy="180" r="112" fill="none" stroke="#FFFFFF" stroke-width="13"/>
+<polyline points="150.0,109.3 150.0,180.0 196.7,206.7" fill="none" stroke="#FFFFFF" stroke-width="14.3" stroke-linecap="round" stroke-linejoin="round"/><text x="296" y="204" font-family="Avenir Next" font-size="66" fill="#FFFFFF"><tspan font-weight="400">Momen</tspan><tspan font-weight="700">TV</tspan></text></svg>
