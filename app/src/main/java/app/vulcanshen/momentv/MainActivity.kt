@@ -17,9 +17,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -75,6 +77,10 @@ import java.time.format.TextStyle as JavaTextStyle
 private const val WALLPAPER_INTERVAL_MS = 10 * 60_000L
 private const val WEATHER_INTERVAL_MS = 30 * 60_000L
 private const val RETRY_MS = 60_000L
+
+private val GRID_MARGIN = 32.dp
+private val GRID_GAP = 16.dp
+private val PANEL_PADDING = 20.dp
 
 private val shadowed = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(0f, 2f), 8f))
 
@@ -176,31 +182,33 @@ fun MomentScreen() {
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.3f))
         )
-        // Four blocks, each centered in its own quarter of the screen. The lower row is taller
-        // because a six-week month needs the room.
-        Column(Modifier.fillMaxSize()) {
-            Row(Modifier.weight(2f)) {
-                Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
+        // A 2x2 grid with one outer margin and one gap, so the panel edges line up. The left column
+        // is wider for the forecast and the clock; the lower row is taller for a six-week month.
+        Column(Modifier.fillMaxSize().padding(GRID_MARGIN), verticalArrangement = Arrangement.spacedBy(GRID_GAP)) {
+            Row(Modifier.weight(2f), horizontalArrangement = Arrangement.spacedBy(GRID_GAP)) {
+                Panel(Modifier.weight(3f)) {
                     weather?.let { WeekForecast(it.days, now.toLocalDate()) }
                 }
-                Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
+                Panel(Modifier.weight(2f)) {
                     TodayWeather(place, weather)
                 }
             }
-            Row(Modifier.weight(3f)) {
-                Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            now.format(DateTimeFormatter.ofPattern("HH:mm")),
-                            color = Color.White, fontSize = 112.sp, fontWeight = FontWeight.Light, style = shadowed,
-                        )
-                        Text(
-                            now.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)),
-                            color = Color.White, fontSize = 26.sp, style = shadowed,
-                        )
-                    }
+            Row(Modifier.weight(3f), horizontalArrangement = Arrangement.spacedBy(GRID_GAP)) {
+                Column(
+                    Modifier.weight(3f).fillMaxSize(),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        now.format(DateTimeFormatter.ofPattern("HH:mm")),
+                        color = Color.White, fontSize = 168.sp, fontWeight = FontWeight.Light, style = shadowed,
+                    )
+                    Text(
+                        now.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)),
+                        color = Color.White, fontSize = 30.sp, style = shadowed,
+                    )
                 }
-                Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
+                Panel(Modifier.weight(2f)) {
                     MonthCalendar(now.toLocalDate())
                 }
             }
@@ -235,30 +243,40 @@ fun MomentScreen() {
     }
 }
 
+/** A translucent frame that fills its grid cell; every panel has the same inner padding. */
 @Composable
-fun TodayWeather(place: Place?, weather: Weather?, modifier: Modifier = Modifier) {
-    Column(
+private fun Panel(modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
+    Box(
         modifier
+            .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
-            .padding(horizontal = 28.dp, vertical = 16.dp),
+            .padding(PANEL_PADDING),
+        contentAlignment = Alignment.Center,
+        content = content,
+    )
+}
+
+@Composable
+fun TodayWeather(place: Place?, weather: Weather?) {
+    Column(
+        Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.SpaceBetween,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (place == null) {
             Text(
                 stringResource(R.string.set_location_hint),
-                Modifier.width(300.dp),
-                color = Color.White, fontSize = 18.sp, textAlign = TextAlign.Center,
+                color = Color.White, fontSize = 20.sp, textAlign = TextAlign.Center,
             )
             return@Column
         }
         if (weather != null) {
             val (emoji, label) = weatherLook(weather.code)
             val today = weather.days.first()
-            Text("$emoji ${weather.temp}°C", color = Color.White, fontSize = 56.sp, fontWeight = FontWeight.Light)
+            Text("$emoji ${weather.temp}°C", color = Color.White, fontSize = 68.sp, fontWeight = FontWeight.Light)
             Text(
                 "${stringResource(label)}  ·  ${today.high}° / ${today.low}°",
-                Modifier.padding(bottom = 4.dp),
-                color = Color.White, fontSize = 20.sp,
+                color = Color.White, fontSize = 22.sp,
             )
         }
         Text(place.name, color = Color.White.copy(alpha = 0.7f), fontSize = 18.sp)
@@ -266,15 +284,16 @@ fun TodayWeather(place: Place?, weather: Weather?, modifier: Modifier = Modifier
 }
 
 @Composable
-fun WeekForecast(days: List<DayForecast>, today: LocalDate, modifier: Modifier = Modifier) {
+fun WeekForecast(days: List<DayForecast>, today: LocalDate) {
     val locale = Locale.getDefault()
-    Row(
-        modifier
-            .background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
-            .padding(horizontal = 8.dp, vertical = 12.dp),
-    ) {
+    // Fixed-width columns spread edge to edge, so the gap to the frame is the same on every side.
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceBetween) {
         for (day in days) {
-            Column(Modifier.width(56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                Modifier.width(52.dp).fillMaxHeight(),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 // Today gets the same white highlight as in the calendar.
                 val isToday = day.date == today
                 Text(
@@ -283,19 +302,19 @@ fun WeekForecast(days: List<DayForecast>, today: LocalDate, modifier: Modifier =
                         .background(if (isToday) Color.White else Color.Transparent, CircleShape)
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                     color = if (isToday) Color.Black else Color.White.copy(alpha = 0.7f),
-                    fontSize = 14.sp,
+                    fontSize = 16.sp,
                     fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
                 )
-                Text(weatherLook(day.code).first, Modifier.padding(vertical = 4.dp), fontSize = 24.sp)
-                Text("${day.high}°", color = Color.White, fontSize = 16.sp)
-                Text("${day.low}°", color = Color.White.copy(alpha = 0.6f), fontSize = 16.sp)
+                Text(weatherLook(day.code).first, fontSize = 32.sp)
+                Text("${day.high}°", color = Color.White, fontSize = 20.sp)
+                Text("${day.low}°", color = Color.White.copy(alpha = 0.6f), fontSize = 20.sp)
             }
         }
     }
 }
 
 @Composable
-fun MonthCalendar(today: LocalDate, modifier: Modifier = Modifier) {
+fun MonthCalendar(today: LocalDate) {
     val locale = Locale.getDefault()
     val firstDay = WeekFields.of(locale).firstDayOfWeek
     val month = YearMonth.from(today)
@@ -303,24 +322,20 @@ fun MonthCalendar(today: LocalDate, modifier: Modifier = Modifier) {
     val offset = (month.atDay(1).dayOfWeek.value - firstDay.value + 7) % 7
     val titlePattern = DateFormat.getBestDateTimePattern(locale, "yMMMM")
 
-    Column(
-        modifier
-            .background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    // Lines and days are spread edge to edge, so the gap to the frame is the same on every side.
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
         Text(
             month.format(DateTimeFormatter.ofPattern(titlePattern, locale)),
-            Modifier.padding(bottom = 8.dp),
-            color = Color.White, fontSize = 20.sp,
+            Modifier.fillMaxWidth(),
+            color = Color.White, fontSize = 20.sp, textAlign = TextAlign.Center,
         )
-        Row {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             for (i in 0 until 7) {
                 DayCell(firstDay.plus(i.toLong()).getDisplayName(JavaTextStyle.NARROW, locale), dimmed = true)
             }
         }
         for (week in 0 until (offset + days + 6) / 7) {
-            Row {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 for (column in 0 until 7) {
                     val day = week * 7 + column - offset + 1
                     DayCell(if (day in 1..days) day.toString() else "", highlighted = day == today.dayOfMonth)
@@ -333,10 +348,7 @@ fun MonthCalendar(today: LocalDate, modifier: Modifier = Modifier) {
 @Composable
 private fun DayCell(text: String, highlighted: Boolean = false, dimmed: Boolean = false) {
     Box(
-        Modifier
-            .padding(1.dp)
-            .size(30.dp)
-            .background(if (highlighted) Color.White else Color.Transparent, CircleShape),
+        Modifier.size(28.dp).background(if (highlighted) Color.White else Color.Transparent, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Text(
