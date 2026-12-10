@@ -41,9 +41,13 @@ MomenTV needs no account and collects no data, but it does connect to these serv
 
 | Scene | Source |
 |---|---|
-| Lower Falls · Yellowstone | [Yellowstone National Park video library](https://www.nps.gov/yell/learn/photosmultimedia/vl_lowerfalls.htm). Public domain, courtesy of the National Park Service |
+| Lower Falls · Yellowstone | [Video](https://www.nps.gov/yell/learn/photosmultimedia/vl_lowerfalls.htm) with its own sound |
+| Castle Geyser · Yellowstone | [Video](https://www.nps.gov/yell/learn/photosmultimedia/vl_castlegeyser.htm) with its own sound |
+| Grand Prismatic Spring · Yellowstone | [Video](https://www.nps.gov/yell/learn/photosmultimedia/vl_grandprismatic.htm), sound from the [soundscapes](https://www.nps.gov/yell/learn/photosmultimedia/sounds-soundscapes.htm) |
+| Firehole River · Yellowstone | [Video](https://www.nps.gov/yell/learn/photosmultimedia/vl_fireholewinter.htm), sound from the [soundscapes](https://www.nps.gov/yell/learn/photosmultimedia/sounds-soundscapes.htm) |
+| Gallatin Range · Yellowstone | [Video](https://www.nps.gov/yell/learn/photosmultimedia/vl_gallatinswinter.htm), sound from the [soundscapes](https://www.nps.gov/yell/learn/photosmultimedia/sounds-soundscapes.htm) |
 
-Scene videos are public-domain footage edited into seamless loops with `tools/make-loop.sh` (needs ffmpeg) and published as files of the [`media` release](../../releases/tag/media).
+All of it comes from the Yellowstone National Park video and sound libraries, is in the public domain, and is used courtesy of the National Park Service. The clips are edited into seamless loops with `tools/make-loop.sh`, silent ones are given an ambient recording with `tools/add-sound.sh` (both need ffmpeg), and the results are published as files of the [`media` release](../../releases/tag/media).
 
 ## Build
 

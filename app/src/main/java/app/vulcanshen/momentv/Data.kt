@@ -28,6 +28,10 @@ private const val MEDIA = "https://github.com/vulcanshen/momentv/releases/downlo
 /** Names are place names and stay in their original form in every language. */
 val SCENES = listOf(
     Scene("lower-falls", "Lower Falls · Yellowstone", "$MEDIA/lower-falls.mp4"),
+    Scene("castle-geyser", "Castle Geyser · Yellowstone", "$MEDIA/castle-geyser.mp4"),
+    Scene("grand-prismatic", "Grand Prismatic Spring · Yellowstone", "$MEDIA/grand-prismatic.mp4"),
+    Scene("firehole-river", "Firehole River · Yellowstone", "$MEDIA/firehole-river.mp4"),
+    Scene("gallatin-range", "Gallatin Range · Yellowstone", "$MEDIA/gallatin-range.mp4"),
 )
 
 data class DayForecast(val date: LocalDate, val code: Int, val high: Int, val low: Int)

@@ -41,9 +41,13 @@ MomenTV 不需要帳號，也不蒐集任何資料，但會連到下列服務：
 
 | 場景 | 來源 |
 |---|---|
-| Lower Falls · Yellowstone | [Yellowstone National Park 影片庫](https://www.nps.gov/yell/learn/photosmultimedia/vl_lowerfalls.htm)，屬公有領域，由 National Park Service 提供 |
+| Lower Falls · Yellowstone | [影片](https://www.nps.gov/yell/learn/photosmultimedia/vl_lowerfalls.htm)，使用影片原音 |
+| Castle Geyser · Yellowstone | [影片](https://www.nps.gov/yell/learn/photosmultimedia/vl_castlegeyser.htm)，使用影片原音 |
+| Grand Prismatic Spring · Yellowstone | [影片](https://www.nps.gov/yell/learn/photosmultimedia/vl_grandprismatic.htm)，聲音取自[環境錄音](https://www.nps.gov/yell/learn/photosmultimedia/sounds-soundscapes.htm) |
+| Firehole River · Yellowstone | [影片](https://www.nps.gov/yell/learn/photosmultimedia/vl_fireholewinter.htm)，聲音取自[環境錄音](https://www.nps.gov/yell/learn/photosmultimedia/sounds-soundscapes.htm) |
+| Gallatin Range · Yellowstone | [影片](https://www.nps.gov/yell/learn/photosmultimedia/vl_gallatinswinter.htm)，聲音取自[環境錄音](https://www.nps.gov/yell/learn/photosmultimedia/sounds-soundscapes.htm) |
 
-場景影片取自公有領域的素材，用 `tools/make-loop.sh`（需要 ffmpeg）剪成頭尾相接的循環，放在 [`media` Release](../../releases/tag/media) 裡。
+素材全部來自 Yellowstone National Park 的影片庫與聲音庫，屬公有領域，由 National Park Service 提供。影片用 `tools/make-loop.sh` 剪成頭尾相接的循環，沒有聲音的片段再用 `tools/add-sound.sh` 配上環境錄音（兩者都需要 ffmpeg），成品放在 [`media` Release](../../releases/tag/media) 裡。
 
 ## 自己建置
 
