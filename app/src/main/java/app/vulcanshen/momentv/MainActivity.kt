@@ -52,9 +52,11 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -78,7 +80,8 @@ private const val WALLPAPER_INTERVAL_MS = 10 * 60_000L
 private const val WEATHER_INTERVAL_MS = 30 * 60_000L
 private const val RETRY_MS = 60_000L
 
-private val SCREEN_MARGIN = 40.dp
+private val SCREEN_MARGIN_X = 34.dp
+private val SCREEN_MARGIN_Y = 40.dp
 private val PANEL_PADDING = 16.dp
 private val TOP_ROW_HEIGHT = 136.dp
 private val FORECAST_WIDTH = 400.dp
@@ -186,7 +189,7 @@ fun MomentScreen() {
         )
         // Three compact panels pinned to the corners of one shared margin. The top two share a
         // height and the right two share a width, so their edges line up; the rest is left to the photo.
-        Box(Modifier.fillMaxSize().padding(SCREEN_MARGIN)) {
+        Box(Modifier.fillMaxSize().padding(horizontal = SCREEN_MARGIN_X, vertical = SCREEN_MARGIN_Y)) {
             Panel(Modifier.align(Alignment.TopStart).size(FORECAST_WIDTH, TOP_ROW_HEIGHT)) {
                 weather?.let { WeekForecast(it.days, now.toLocalDate()) }
             }
@@ -196,20 +199,31 @@ fun MomentScreen() {
             Panel(Modifier.align(Alignment.BottomEnd).width(RIGHT_COLUMN_WIDTH)) {
                 MonthCalendar(now.toLocalDate())
             }
-            // The clock is centered in what is left: below the top row, left of the calendar.
+            // The clock sits under the forecast and is sized to span exactly the same width,
+            // so its left and right edges line up with that panel.
             Column(
-                Modifier.fillMaxSize().padding(top = TOP_ROW_HEIGHT, end = RIGHT_COLUMN_WIDTH),
+                Modifier.align(Alignment.BottomStart).width(FORECAST_WIDTH).fillMaxHeight().padding(top = TOP_ROW_HEIGHT),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                val measurer = rememberTextMeasurer()
+                val width = with(LocalDensity.current) { FORECAST_WIDTH.toPx() }
+                val clockStyle = shadowed.copy(fontWeight = FontWeight.Light)
+                // Digits all have the same width, so any time measures the same.
+                val clockSize = remember(width) {
+                    100.sp * (width / measurer.measure("00:00", clockStyle.copy(fontSize = 100.sp)).size.width)
+                }
+                val date = now.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL))
+                // Long dates shrink to fit instead of wrapping or sticking out.
+                val dateSize = remember(date, width) {
+                    val natural = measurer.measure(date, shadowed.copy(fontSize = 30.sp)).size.width
+                    if (natural > width) 30.sp * (width / natural) else 30.sp
+                }
                 Text(
                     now.format(DateTimeFormatter.ofPattern("HH:mm")),
-                    color = Color.White, fontSize = 168.sp, fontWeight = FontWeight.Light, style = shadowed,
+                    color = Color.White, fontSize = clockSize, softWrap = false, style = clockStyle,
                 )
-                Text(
-                    now.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)),
-                    color = Color.White, fontSize = 30.sp, style = shadowed,
-                )
+                Text(date, color = Color.White, fontSize = dateSize, softWrap = false, style = shadowed)
             }
         }
     }
