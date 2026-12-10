@@ -53,12 +53,15 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -342,11 +345,22 @@ fun MomentScreen() {
         }
         Panel.About -> SettingsPanel(stringResource(R.string.about_title), onDismiss = { panel = Panel.Menu }) {
             val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
-            Text("MomenTV", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text(stringResource(R.string.about_version, version.orEmpty()), color = Color.White, fontSize = 16.sp)
-            Spacer(Modifier.height(4.dp))
-            Text(stringResource(R.string.about_source), color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp)
-            Text(SOURCE_URL, color = Color.White, fontSize = 16.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("MomenTV", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.about_version, version.orEmpty()), color = Color.White, fontSize = 16.sp)
+                    Spacer(Modifier.height(4.dp))
+                    Text(stringResource(R.string.about_source), color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp)
+                    Text(SOURCE_URL, color = Color.White, fontSize = 16.sp)
+                }
+                // The code for SOURCE_URL, drawn without smoothing so that its squares stay sharp.
+                Image(
+                    ImageBitmap.imageResource(R.drawable.qr_source),
+                    contentDescription = null,
+                    Modifier.size(120.dp).clip(RoundedCornerShape(6.dp)),
+                    filterQuality = FilterQuality.None,
+                )
+            }
         }
         null -> {}
     }
