@@ -13,6 +13,9 @@
     <string name="downloading_music">음악 다운로드 중…</string>
     <string name="language_title">언어</string>
     <string name="language_system">시스템 설정 따르기</string>
+    <string name="about_title">앱 정보</string>
+    <string name="about_version">버전 %s</string>
+    <string name="about_source">소스 코드</string>
     <string name="search_hint">도시 이름</string>
     <string name="use_ip">내 위치 자동 감지</string>
     <string name="no_results">일치하는 도시가 없습니다</string>
