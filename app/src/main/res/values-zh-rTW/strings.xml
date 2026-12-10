@@ -6,6 +6,11 @@
     <string name="background_title">背景</string>
     <string name="background_photos">隨機照片</string>
     <string name="downloading_scene">正在下載場景…</string>
+    <string name="sound_title">聲音</string>
+    <string name="sound_ambient">環境音</string>
+    <string name="sound_music">音樂</string>
+    <string name="sound_off">靜音</string>
+    <string name="downloading_music">正在下載音樂…</string>
     <string name="language_title">語言</string>
     <string name="language_system">跟隨系統</string>
     <string name="search_hint">城市名稱</string>

@@ -6,6 +6,11 @@
     <string name="background_title">배경</string>
     <string name="background_photos">랜덤 사진</string>
     <string name="downloading_scene">영상 다운로드 중…</string>
+    <string name="sound_title">소리</string>
+    <string name="sound_ambient">환경음</string>
+    <string name="sound_music">음악</string>
+    <string name="sound_off">끔</string>
+    <string name="downloading_music">음악 다운로드 중…</string>
     <string name="language_title">언어</string>
     <string name="language_system">시스템 설정 따르기</string>
     <string name="search_hint">도시 이름</string>

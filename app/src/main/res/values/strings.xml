@@ -7,6 +7,11 @@
     <string name="background_title">Background</string>
     <string name="background_photos">Random photos</string>
     <string name="downloading_scene">Downloading scene…</string>
+    <string name="sound_title">Sound</string>
+    <string name="sound_ambient">Ambient sound</string>
+    <string name="sound_music">Music</string>
+    <string name="sound_off">Off</string>
+    <string name="downloading_music">Downloading music…</string>
     <string name="language_title">Language</string>
     <string name="language_system">System default</string>
     <string name="search_hint">City name</string>
