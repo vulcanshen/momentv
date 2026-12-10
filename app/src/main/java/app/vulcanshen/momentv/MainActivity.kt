@@ -1,6 +1,9 @@
 package app.vulcanshen.momentv
 
+import android.app.Activity
 import android.content.Context
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.os.Bundle
 import android.text.format.DateFormat
 import android.view.WindowManager
@@ -14,8 +17,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -41,16 +47,18 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -72,9 +80,37 @@ private const val WALLPAPER_INTERVAL_MS = 10 * 60_000L
 private const val WEATHER_INTERVAL_MS = 30 * 60_000L
 private const val RETRY_MS = 60_000L
 
+private val SCREEN_MARGIN_X = 64.dp
+private val SCREEN_MARGIN_Y = 40.dp
+private val PANEL_PADDING = 16.dp
+private val TOP_ROW_HEIGHT = 136.dp
+private val FORECAST_WIDTH = 400.dp
+private val RIGHT_COLUMN_WIDTH = 292.dp
+
 private val shadowed = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(0f, 2f), 8f))
 
+private enum class Panel { Menu, Location, Language }
+
+/** Languages offered in settings, each shown under its own name. */
+private val LANGUAGES = listOf(
+    "en" to "English",
+    "zh-TW" to "繁體中文",
+    "ja" to "日本語",
+    "ko" to "한국어",
+    "es" to "Español",
+)
+
 class MainActivity : ComponentActivity() {
+    // Apply the language chosen in settings (or the system one) to resources and to date formatting.
+    override fun attachBaseContext(newBase: Context) {
+        val tag = newBase.getSharedPreferences("settings", Context.MODE_PRIVATE).getString("language", null)
+        val locale = if (tag != null) Locale.forLanguageTag(tag) else Resources.getSystem().configuration.locales[0]
+        Locale.setDefault(locale)
+        val config = Configuration(newBase.resources.configuration)
+        config.setLocale(locale)
+        super.attachBaseContext(newBase.createConfigurationContext(config))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -92,7 +128,7 @@ fun MomentScreen() {
     var weather by remember { mutableStateOf<Weather?>(null) }
     var now by remember { mutableStateOf(LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)) }
     var wallpaper by remember { mutableStateOf<ImageBitmap?>(null) }
-    var showSettings by remember { mutableStateOf(false) }
+    var panel by remember { mutableStateOf<Panel?>(null) }
     val focus = remember { FocusRequester() }
 
     LaunchedEffect(Unit) {
@@ -128,8 +164,8 @@ fun MomentScreen() {
             delay(if (latest != null) WEATHER_INTERVAL_MS else RETRY_MS)
         }
     }
-    LaunchedEffect(showSettings) {
-        if (!showSettings) focus.requestFocus()
+    LaunchedEffect(panel) {
+        if (panel == null) focus.requestFocus()
     }
 
     Box(
@@ -138,7 +174,7 @@ fun MomentScreen() {
             .background(Color.Black)
             .focusRequester(focus)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                showSettings = true
+                panel = Panel.Menu
             }
     ) {
         Crossfade(wallpaper, Modifier.fillMaxSize(), tween(2000), label = "wallpaper") { image ->
@@ -149,57 +185,127 @@ fun MomentScreen() {
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.65f))))
+                .background(Color.Black.copy(alpha = 0.3f))
         )
-        Column(Modifier.align(Alignment.BottomStart).padding(48.dp)) {
-            Text(
-                now.format(DateTimeFormatter.ofPattern("HH:mm")),
-                color = Color.White, fontSize = 112.sp, fontWeight = FontWeight.Light, style = shadowed,
-            )
-            Text(
-                now.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)),
-                color = Color.White, fontSize = 26.sp, style = shadowed,
-            )
-            Text(
-                weatherLine(place, weather),
-                Modifier.padding(top = 8.dp),
-                color = Color.White, fontSize = 22.sp, style = shadowed,
-            )
+        // Three compact panels pinned to the corners of one shared margin. The top two share a
+        // height and the right two share a width, so their edges line up; the rest is left to the photo.
+        Box(Modifier.fillMaxSize().padding(horizontal = SCREEN_MARGIN_X, vertical = SCREEN_MARGIN_Y)) {
+            Panel(Modifier.align(Alignment.TopStart).size(FORECAST_WIDTH, TOP_ROW_HEIGHT)) {
+                weather?.let { WeekForecast(it.days, now.toLocalDate()) }
+            }
+            Panel(Modifier.align(Alignment.TopEnd).size(RIGHT_COLUMN_WIDTH, TOP_ROW_HEIGHT)) {
+                TodayWeather(place, weather)
+            }
+            Panel(Modifier.align(Alignment.BottomEnd).width(RIGHT_COLUMN_WIDTH)) {
+                MonthCalendar(now.toLocalDate())
+            }
+            // The clock sits under the forecast and is sized to span exactly the same width,
+            // so its left and right edges line up with that panel.
+            Column(
+                Modifier.align(Alignment.BottomStart).width(FORECAST_WIDTH).fillMaxHeight().padding(top = TOP_ROW_HEIGHT),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                val measurer = rememberTextMeasurer()
+                val width = with(LocalDensity.current) { FORECAST_WIDTH.toPx() }
+                val clockStyle = shadowed.copy(fontWeight = FontWeight.Light)
+                // Digits all have the same width, so any time measures the same.
+                val clockSize = remember(width) {
+                    100.sp * (width / measurer.measure("00:00", clockStyle.copy(fontSize = 100.sp)).size.width)
+                }
+                val date = now.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL))
+                // Long dates shrink to fit instead of wrapping or sticking out.
+                val dateSize = remember(date, width) {
+                    val natural = measurer.measure(date, shadowed.copy(fontSize = 30.sp)).size.width
+                    if (natural > width) 30.sp * (width / natural) else 30.sp
+                }
+                Text(
+                    now.format(DateTimeFormatter.ofPattern("HH:mm")),
+                    color = Color.White, fontSize = clockSize, softWrap = false, style = clockStyle,
+                )
+                Text(date, color = Color.White, fontSize = dateSize, softWrap = false, style = shadowed)
+            }
         }
-        MonthCalendar(now.toLocalDate(), Modifier.align(Alignment.BottomEnd).padding(48.dp))
-        weather?.let { WeekForecast(it.days, now.toLocalDate(), Modifier.align(Alignment.TopStart).padding(48.dp)) }
     }
 
-    if (showSettings) {
-        SettingsDialog(
+    when (panel) {
+        Panel.Menu -> SettingsPanel(stringResource(R.string.settings_title), onDismiss = { panel = null }) {
+            Action(stringResource(R.string.location_title)) { panel = Panel.Location }
+            Action(stringResource(R.string.language_title)) { panel = Panel.Language }
+        }
+        Panel.Location -> LocationPanel(
             onPick = {
                 savePlace(prefs, it)
                 place = it
-                showSettings = false
+                panel = null
             },
-            onDismiss = { showSettings = false },
+            onDismiss = { panel = Panel.Menu },
         )
+        Panel.Language -> SettingsPanel(stringResource(R.string.language_title), onDismiss = { panel = Panel.Menu }) {
+            val current = prefs.getString("language", null)
+            val choices = listOf(null to stringResource(R.string.language_system)) + LANGUAGES
+            choices.forEach { (tag, name) ->
+                Action(if (tag == current) "✓  $name" else name) {
+                    // A null tag removes the setting, which means following the system language.
+                    prefs.edit().putString("language", tag).apply()
+                    (context as Activity).recreate()
+                }
+            }
+        }
+        null -> {}
+    }
+}
+
+/** A translucent frame; every panel has the same inner padding. */
+@Composable
+private fun Panel(modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
+    Box(
+        modifier
+            .background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+            .padding(PANEL_PADDING),
+        contentAlignment = Alignment.Center,
+        content = content,
+    )
+}
+
+@Composable
+fun TodayWeather(place: Place?, weather: Weather?) {
+    Column(
+        Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.SpaceBetween,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (place == null) {
+            Text(
+                stringResource(R.string.set_location_hint),
+                color = Color.White, fontSize = 18.sp, textAlign = TextAlign.Center,
+            )
+            return@Column
+        }
+        if (weather != null) {
+            val (emoji, label) = weatherLook(weather.code)
+            val today = weather.days.first()
+            Text("$emoji ${weather.temp}°C", color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.Light)
+            Text(
+                "${stringResource(label)}  ·  ${today.high}° / ${today.low}°",
+                color = Color.White, fontSize = 20.sp,
+            )
+        }
+        Text(place.name, color = Color.White.copy(alpha = 0.7f), fontSize = 16.sp)
     }
 }
 
 @Composable
-private fun weatherLine(place: Place?, weather: Weather?): String {
-    if (place == null) return stringResource(R.string.set_location_hint)
-    if (weather == null) return place.name
-    val (emoji, label) = weatherLook(weather.code)
-    return "$emoji ${weather.temp}°C  ${stringResource(label)}  ·  ${place.name}  ·  ${weather.days.first().high}° / ${weather.days.first().low}°"
-}
-
-@Composable
-fun WeekForecast(days: List<DayForecast>, today: LocalDate, modifier: Modifier = Modifier) {
+fun WeekForecast(days: List<DayForecast>, today: LocalDate) {
     val locale = Locale.getDefault()
-    Row(
-        modifier
-            .background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
-            .padding(horizontal = 8.dp, vertical = 12.dp),
-    ) {
+    // Fixed-width columns spread edge to edge, so the gap to the frame is the same on every side.
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceBetween) {
         for (day in days) {
-            Column(Modifier.width(60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                Modifier.width(48.dp).fillMaxHeight(),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 // Today gets the same white highlight as in the calendar.
                 val isToday = day.date == today
                 Text(
@@ -211,7 +317,7 @@ fun WeekForecast(days: List<DayForecast>, today: LocalDate, modifier: Modifier =
                     fontSize = 14.sp,
                     fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
                 )
-                Text(weatherLook(day.code).first, Modifier.padding(vertical = 4.dp), fontSize = 24.sp)
+                Text(weatherLook(day.code).first, fontSize = 24.sp)
                 Text("${day.high}°", color = Color.White, fontSize = 16.sp)
                 Text("${day.low}°", color = Color.White.copy(alpha = 0.6f), fontSize = 16.sp)
             }
@@ -220,7 +326,7 @@ fun WeekForecast(days: List<DayForecast>, today: LocalDate, modifier: Modifier =
 }
 
 @Composable
-fun MonthCalendar(today: LocalDate, modifier: Modifier = Modifier) {
+fun MonthCalendar(today: LocalDate) {
     val locale = Locale.getDefault()
     val firstDay = WeekFields.of(locale).firstDayOfWeek
     val month = YearMonth.from(today)
@@ -228,24 +334,20 @@ fun MonthCalendar(today: LocalDate, modifier: Modifier = Modifier) {
     val offset = (month.atDay(1).dayOfWeek.value - firstDay.value + 7) % 7
     val titlePattern = DateFormat.getBestDateTimePattern(locale, "yMMMM")
 
-    Column(
-        modifier
-            .background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    // Days are spread edge to edge, so the gap to the frame is the same on every side.
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             month.format(DateTimeFormatter.ofPattern(titlePattern, locale)),
-            Modifier.padding(bottom = 8.dp),
-            color = Color.White, fontSize = 20.sp,
+            Modifier.fillMaxWidth(),
+            color = Color.White, fontSize = 20.sp, textAlign = TextAlign.Center,
         )
-        Row {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             for (i in 0 until 7) {
                 DayCell(firstDay.plus(i.toLong()).getDisplayName(JavaTextStyle.NARROW, locale), dimmed = true)
             }
         }
         for (week in 0 until (offset + days + 6) / 7) {
-            Row {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 for (column in 0 until 7) {
                     val day = week * 7 + column - offset + 1
                     DayCell(if (day in 1..days) day.toString() else "", highlighted = day == today.dayOfMonth)
@@ -258,10 +360,7 @@ fun MonthCalendar(today: LocalDate, modifier: Modifier = Modifier) {
 @Composable
 private fun DayCell(text: String, highlighted: Boolean = false, dimmed: Boolean = false) {
     Box(
-        Modifier
-            .padding(2.dp)
-            .size(34.dp)
-            .background(if (highlighted) Color.White else Color.Transparent, CircleShape),
+        Modifier.size(28.dp).background(if (highlighted) Color.White else Color.Transparent, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -277,8 +376,27 @@ private fun DayCell(text: String, highlighted: Boolean = false, dimmed: Boolean 
     }
 }
 
+/** A settings dialog pinned to the top of the screen so the TV on-screen keyboard does not cover it. */
 @Composable
-fun SettingsDialog(onPick: (Place) -> Unit, onDismiss: () -> Unit) {
+private fun SettingsPanel(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(Modifier.fillMaxSize().padding(top = 24.dp), contentAlignment = Alignment.TopCenter) {
+            Column(
+                Modifier
+                    .width(460.dp)
+                    .background(Color(0xFF202124), RoundedCornerShape(16.dp))
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(title, color = Color.White, fontSize = 22.sp)
+                content()
+            }
+        }
+    }
+}
+
+@Composable
+private fun LocationPanel(onPick: (Place) -> Unit, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<Place>?>(null) }
@@ -289,45 +407,33 @@ fun SettingsDialog(onPick: (Place) -> Unit, onDismiss: () -> Unit) {
         if (!results.isNullOrEmpty()) firstResult.requestFocus()
     }
 
-    // Pinned to the top of the screen so the TV on-screen keyboard does not cover it.
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().padding(top = 24.dp), contentAlignment = Alignment.TopCenter) {
-            Column(
-                Modifier
-                    .width(460.dp)
-                    .background(Color(0xFF202124), RoundedCornerShape(16.dp))
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(stringResource(R.string.settings_title), color = Color.White, fontSize = 22.sp)
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    placeholder = { Text(stringResource(R.string.search_hint)) },
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = {
-                        if (query.isNotBlank()) {
-                            scope.launch { results = searchPlaces(query, Locale.getDefault()) }
-                        }
-                    }),
-                )
-                results?.let { list ->
-                    if (list.isEmpty()) {
-                        Text(stringResource(R.string.no_results), color = Color.White.copy(alpha = 0.7f), fontSize = 16.sp)
-                    }
-                    list.forEachIndexed { i, found ->
-                        Action(
-                            listOf(found.name, found.region).filter { it.isNotEmpty() }.joinToString("  ·  "),
-                            if (i == 0) Modifier.focusRequester(firstResult) else Modifier,
-                        ) { onPick(found) }
-                    }
+    SettingsPanel(stringResource(R.string.location_title), onDismiss) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            placeholder = { Text(stringResource(R.string.search_hint)) },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = {
+                if (query.isNotBlank()) {
+                    scope.launch { results = searchPlaces(query, Locale.getDefault()) }
                 }
-                Action(stringResource(R.string.use_ip)) {
-                    scope.launch { locateByIp()?.let(onPick) }
-                }
+            }),
+        )
+        results?.let { list ->
+            if (list.isEmpty()) {
+                Text(stringResource(R.string.no_results), color = Color.White.copy(alpha = 0.7f), fontSize = 16.sp)
             }
+            list.forEachIndexed { i, found ->
+                Action(
+                    listOf(found.name, found.region).filter { it.isNotEmpty() }.joinToString("  ·  "),
+                    if (i == 0) Modifier.focusRequester(firstResult) else Modifier,
+                ) { onPick(found) }
+            }
+        }
+        Action(stringResource(R.string.use_ip)) {
+            scope.launch { locateByIp()?.let(onPick) }
         }
     }
 }

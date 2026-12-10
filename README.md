@@ -21,8 +21,9 @@ Requires Android TV 8.0 or later.
 
 - Open the app and it goes full screen and keeps the display on.
 - On first launch it guesses your city from your network location to show the weather.
-- Press **OK** on the remote to change the city: type a name, press search on the keyboard, then pick one of the results.
-- The interface follows the TV system language. English and Traditional Chinese are available.
+- Press **OK** on the remote to open the settings, where you can change the weather city and the language.
+- To change the city, type a name, press search on the keyboard, then pick one of the results.
+- The interface follows the TV system language unless you pick one yourself. English, Traditional Chinese, Japanese, Korean and Spanish are available.
 
 ## Network services
 
