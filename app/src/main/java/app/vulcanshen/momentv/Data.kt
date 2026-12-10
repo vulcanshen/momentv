@@ -1,5 +1,6 @@
 package app.vulcanshen.momentv
 
+import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.BitmapFactory
 import android.icu.text.Transliterator
@@ -9,6 +10,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -17,6 +19,16 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 data class Place(val name: String, val lat: Double, val lon: Double, val region: String = "")
+
+/** A looping video with sound that can replace the photo background. */
+data class Scene(val id: String, val name: String, val url: String)
+
+private const val MEDIA = "https://github.com/vulcanshen/momentv/releases/download/media"
+
+/** Names are place names and stay in their original form in every language. */
+val SCENES = listOf(
+    Scene("lower-falls", "Lower Falls · Yellowstone", "$MEDIA/lower-falls.mp4"),
+)
 
 data class DayForecast(val date: LocalDate, val code: Int, val high: Int, val low: Int)
 
@@ -40,6 +52,20 @@ private fun getJson(url: String) = JSONObject(get(url) { it.bufferedReader().rea
 suspend fun fetchWallpaper(): ImageBitmap? = withContext(Dispatchers.IO) {
     runCatching {
         get("https://picsum.photos/1920/1080") { BitmapFactory.decodeStream(it) }?.asImageBitmap()
+    }.getOrNull()
+}
+
+/** The local copy of a scene video, downloading it first if needed; null when the download fails. */
+suspend fun fetchScene(context: Context, scene: Scene): File? = withContext(Dispatchers.IO) {
+    val file = File(context.filesDir, "scenes/${scene.id}.mp4")
+    if (file.exists()) return@withContext file
+    runCatching {
+        file.parentFile?.mkdirs()
+        // Download under another name so an interrupted download is never mistaken for a whole file.
+        val partial = File(file.path + ".part")
+        get(scene.url) { input -> partial.outputStream().use { input.copyTo(it) } }
+        check(partial.renameTo(file))
+        file
     }.getOrNull()
 }
 

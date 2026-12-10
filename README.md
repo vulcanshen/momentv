@@ -2,7 +2,7 @@
 
 English | [繁體中文](README.zh-Hant.md)
 
-An ambient clock for Android TV. It fills the screen with the time, the date, a month calendar, the current weather and a seven-day forecast, over a random photo that changes every ten minutes.
+An ambient clock for Android TV. It fills the screen with the time, the date, a month calendar, the current weather and a seven-day forecast, over a random photo that changes every ten minutes, or over a looping nature video with its own sound.
 
 ![MomenTV on a TV](docs/screenshot.en.png)
 
@@ -21,7 +21,8 @@ Requires Android TV 8.0 or later.
 
 - Open the app and it goes full screen and keeps the display on.
 - On first launch it guesses your city from your network location to show the weather.
-- Press **OK** on the remote to open the settings, where you can change the weather city and the language.
+- Press **OK** on the remote to open the settings, where you can change the weather city, the background and the language.
+- The background is random photos unless you pick a scene. A scene is a looping video with sound; it is downloaded the first time you pick it and kept on the TV. Use the TV volume to turn the sound down.
 - To change the city, type a name, press search on the keyboard, then pick one of the results.
 - The interface follows the TV system language unless you pick one yourself. English, Traditional Chinese, Japanese, Korean and Spanish are available.
 
@@ -33,7 +34,16 @@ MomenTV needs no account and collects no data, but it does connect to these serv
 |---|---|
 | [Open-Meteo](https://open-meteo.com) | Weather data and city search |
 | [Lorem Picsum](https://picsum.photos) | Random background photos |
+| [GitHub](https://github.com/vulcanshen/momentv/releases/tag/media) | Downloading a scene video the first time you pick it |
 | [ipwho.is](https://ipwho.is) | Guessing your city from your IP address (only before you have picked a city, or when you choose "Detect my location automatically") |
+
+## Scenes
+
+| Scene | Source |
+|---|---|
+| Lower Falls · Yellowstone | [Yellowstone National Park video library](https://www.nps.gov/yell/learn/photosmultimedia/vl_lowerfalls.htm). Public domain, courtesy of the National Park Service |
+
+Scene videos are public-domain footage edited into seamless loops with `tools/make-loop.sh` (needs ffmpeg) and published as files of the [`media` release](../../releases/tag/media).
 
 ## Build
 
