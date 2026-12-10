@@ -4,7 +4,7 @@ English | [繁體中文](README.zh-Hant.md)
 
 An ambient clock for Android TV. It fills the screen with the time, the date, a month calendar, the current weather and a seven-day forecast, over a random photo that changes every ten minutes.
 
-![MomenTV on a TV](docs/screenshot.png)
+![MomenTV on a TV](docs/screenshot.en.png)
 
 ## Install
 
