@@ -70,6 +70,16 @@ suspend fun fetchScene(context: Context, scene: Scene): File? =
 suspend fun fetchMusic(context: Context): List<File>? =
     MUSIC.map { fetchMedia(context, "music/$it.ogg", "$MEDIA/music-$it.ogg") ?: return null }
 
+/**
+ * Deletes downloaded media that is no longer in use, so that the app never holds more than
+ * one scene and the music: every scene video except the one for [sceneId], and the music
+ * unless [music].
+ */
+suspend fun pruneMedia(context: Context, sceneId: String?, music: Boolean) = withContext(Dispatchers.IO) {
+    File(context.filesDir, "scenes").listFiles()?.forEach { if (it.name != "$sceneId.mp4") it.delete() }
+    if (!music) File(context.filesDir, "music").deleteRecursively()
+}
+
 private suspend fun fetchMedia(context: Context, path: String, url: String): File? = withContext(Dispatchers.IO) {
     val file = File(context.filesDir, path)
     if (file.exists()) return@withContext file
