@@ -4,9 +4,13 @@
 
 English | [繁體中文](README.zh-Hant.md)
 
-An ambient clock for Android TV. It fills the screen with the time, the date, a month calendar, the current weather and a seven-day forecast, over a random photo that changes every ten minutes, or over a looping nature video with its own sound.
+An ambient clock for Android TV. It fills the screen with the time, the date, a month calendar, the current weather and a seven-day forecast, over a random photo that changes every ten minutes, or over a looping nature video with its own sound. It can play quiet piano music too.
 
-![MomenTV on a TV](docs/screenshot.en.png)
+![MomenTV over a random photo](docs/screenshot.en.png)
+
+The same screen over a scene, a looping video of Lower Falls in Yellowstone:
+
+![MomenTV over a video scene](docs/scene.en.jpg)
 
 ## Install
 
@@ -23,7 +27,7 @@ Requires Android TV 8.0 or later.
 
 - Open the app and it goes full screen and keeps the display on.
 - On first launch it guesses your city from your network location to show the weather.
-- Press **OK** on the remote to open the settings, where you can change the weather city, the background and the language.
+- Press **OK** on the remote to open the settings, where you can change the weather city, the background, the sound and the language.
 - The background is random photos unless you pick a scene. A scene is a looping video with sound; it is downloaded the first time you pick it and kept on the TV. Use the TV volume to turn the sound down.
 - Under **Sound** you can swap the sound of the scene for piano music, or turn sound off. The music also plays over the photos, and is downloaded the first time you choose it.
 - To change the city, type a name, press search on the keyboard, then pick one of the results.
@@ -68,7 +72,7 @@ The APK ends up in `app/build/outputs/apk/debug/`.
 
 ## Release
 
-Push a tag that starts with `v`, such as `v0.1.0`, and GitHub Actions builds a signed APK and creates the release. The signing key comes from the repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
+Push a tag that starts with `v`, such as `v0.3.0`, and GitHub Actions builds a signed APK and creates the release. The signing key comes from the repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
 
 ## License
 

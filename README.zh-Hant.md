@@ -4,9 +4,13 @@
 
 [English](README.md) | 繁體中文
 
-給 Android TV 用的桌面時鐘：全螢幕顯示時間、日期、月曆、目前天氣和一週預報，背景可以是每十分鐘隨機換一張的照片，也可以是帶有現場聲音、循環播放的自然影片。
+給 Android TV 用的桌面時鐘：全螢幕顯示時間、日期、月曆、目前天氣和一週預報，背景可以是每十分鐘隨機換一張的照片，也可以是帶有現場聲音、循環播放的自然影片，還能配上輕柔的鋼琴音樂。
 
-![MomenTV 畫面](docs/screenshot.zh-Hant.png)
+![背景是隨機照片的 MomenTV](docs/screenshot.zh-Hant.png)
+
+同一個畫面換成場景，背景是 Yellowstone 的 Lower Falls 循環影片：
+
+![背景是影片場景的 MomenTV](docs/scene.zh-Hant.jpg)
 
 ## 安裝
 
@@ -23,7 +27,7 @@ MomenTV 沒有上架 Google Play，要自己把 APK 送到電視上安裝。
 
 - 打開就是全螢幕畫面，會讓螢幕保持開啟。
 - 第一次開啟時，會依網路位置猜測你所在的城市來顯示天氣。
-- 按遙控器的 **OK 鍵**會打開設定，可以換天氣的城市、背景和介面語言。
+- 按遙控器的 **OK 鍵**會打開設定，可以換天氣的城市、背景、聲音和介面語言。
 - 背景預設是隨機照片，也可以改選場景。場景是有聲音的循環影片，第一次選的時候會下載並存在電視裡。想小聲一點，用電視的音量鍵調整。
 - 在「**聲音**」裡可以把場景的環境音換成鋼琴音樂，或是關掉聲音。背景是照片時也能播音樂；音樂同樣在第一次選用時下載。
 - 換城市時，輸入城市名稱後按鍵盤上的搜尋，再從結果裡選一個。
@@ -68,7 +72,7 @@ APK 會在 `app/build/outputs/apk/debug/`。
 
 ## 發布
 
-推一個 `v` 開頭的 tag（例如 `v0.1.0`），GitHub Actions 就會建置簽章過的 APK 並建立 Release。簽章金鑰由 repo 的 secrets 提供：`KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`。
+推一個 `v` 開頭的 tag（例如 `v0.3.0`），GitHub Actions 就會建置簽章過的 APK 並建立 Release。簽章金鑰由 repo 的 secrets 提供：`KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`。
 
 ## 授權
 
