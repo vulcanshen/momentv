@@ -14,6 +14,9 @@
     <string name="downloading_music">Downloading music…</string>
     <string name="language_title">Language</string>
     <string name="language_system">System default</string>
+    <string name="about_title">About</string>
+    <string name="about_version">Version %s</string>
+    <string name="about_source">Source code</string>
     <string name="search_hint">City name</string>
     <string name="use_ip">Detect my location automatically</string>
     <string name="no_results">No matching city found</string>

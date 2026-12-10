@@ -24,7 +24,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -101,7 +103,9 @@ private val RIGHT_COLUMN_WIDTH = 292.dp
 
 private val shadowed = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(0f, 2f), 8f))
 
-private enum class Panel { Menu, Location, Background, Sound, Language }
+private enum class Panel { Menu, Location, Background, Sound, Language, About }
+
+private const val SOURCE_URL = "github.com/vulcanshen/momentv"
 
 /** Languages offered in settings, each shown under its own name. */
 private val LANGUAGES = listOf(
@@ -290,6 +294,7 @@ fun MomentScreen() {
             Action(stringResource(R.string.background_title)) { panel = Panel.Background }
             Action(stringResource(R.string.sound_title)) { panel = Panel.Sound }
             Action(stringResource(R.string.language_title)) { panel = Panel.Language }
+            Action(stringResource(R.string.about_title)) { panel = Panel.About }
         }
         Panel.Background -> SettingsPanel(stringResource(R.string.background_title), onDismiss = { panel = Panel.Menu }) {
             val choices = listOf(null to stringResource(R.string.background_photos)) + SCENES.map { it.id to it.name }
@@ -334,6 +339,14 @@ fun MomentScreen() {
                     (context as Activity).recreate()
                 }
             }
+        }
+        Panel.About -> SettingsPanel(stringResource(R.string.about_title), onDismiss = { panel = Panel.Menu }) {
+            val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+            Text("MomenTV", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.about_version, version.orEmpty()), color = Color.White, fontSize = 16.sp)
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.about_source), color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp)
+            Text(SOURCE_URL, color = Color.White, fontSize = 16.sp)
         }
         null -> {}
     }

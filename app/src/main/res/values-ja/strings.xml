@@ -13,6 +13,9 @@
     <string name="downloading_music">音楽をダウンロード中…</string>
     <string name="language_title">言語</string>
     <string name="language_system">システムの設定に従う</string>
+    <string name="about_title">このアプリについて</string>
+    <string name="about_version">バージョン %s</string>
+    <string name="about_source">ソースコード</string>
     <string name="search_hint">都市名</string>
     <string name="use_ip">現在地を自動で検出</string>
     <string name="no_results">該当する都市が見つかりません</string>

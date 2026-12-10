@@ -27,7 +27,7 @@ Requires Android TV 8.0 or later.
 
 - Open the app and it goes full screen and keeps the display on.
 - On first launch it guesses your city from your network location to show the weather.
-- Press **OK** on the remote to open the settings, where you can change the weather city, the background, the sound and the language.
+- Press **OK** on the remote to open the settings, where you can change the weather city, the background, the sound and the language. **About** shows the version you have installed.
 - The background is random photos unless you pick a scene. A scene is a looping video with sound; it is downloaded when you pick it and kept on the TV until you pick another background. Use the TV volume to turn the sound down.
 - Under **Sound** you can swap the sound of the scene for piano music, or turn sound off. The music also plays over the photos; it is downloaded when you choose it and removed when you switch away. Only the scene and the music in use take up space on the TV, about 50 MB at most.
 - To change the city, type a name, press search on the keyboard, then pick one of the results.
