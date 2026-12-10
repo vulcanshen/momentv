@@ -1,51 +1,53 @@
 # MomenTV
 
-給 Android TV 用的桌面時鐘：全螢幕顯示時間、日期、月曆、目前天氣和一週預報，背景照片每十分鐘隨機換一張。
+English | [繁體中文](README.zh-Hant.md)
 
-![MomenTV 畫面](docs/screenshot.png)
+An ambient clock for Android TV. It fills the screen with the time, the date, a month calendar, the current weather and a seven-day forecast, over a random photo that changes every ten minutes.
 
-## 安裝
+![MomenTV on a TV](docs/screenshot.png)
 
-MomenTV 沒有上架 Google Play，要自己把 APK 送到電視上安裝。
+## Install
 
-1. 到 [Releases](../../releases) 下載最新的 `MomenTV-x.y.z.apk`。
-2. 把檔案送到電視。可以在電視和手機（或電腦）都裝 [LocalSend](https://localsend.org) 來傳，也可以用 USB 隨身碟。
-3. 在電視上點開 APK。第一次安裝時，電視會要求你允許這個來源「安裝不明的應用程式」，照畫面指示開啟後再點一次。
-4. 安裝完成後，MomenTV 會出現在電視的應用程式列表裡。
+MomenTV is not on Google Play, so you copy the APK to your TV and install it yourself.
 
-需要 Android TV 8.0 以上。
+1. Download the latest `MomenTV-x.y.z.apk` from [Releases](../../releases).
+2. Get the file onto your TV. [LocalSend](https://localsend.org) works well if you install it on both the TV and your phone or computer; a USB drive works too.
+3. Open the APK on the TV. The first time, the TV asks you to allow installing unknown apps from that source. Turn it on as prompted, then open the APK again.
+4. MomenTV now shows up in the app list on your TV.
 
-## 使用
+Requires Android TV 8.0 or later.
 
-- 打開就是全螢幕畫面，會讓螢幕保持開啟。
-- 第一次開啟時，會依網路位置猜測你所在的城市來顯示天氣。
-- 按遙控器的 **OK 鍵**可以換城市：輸入城市名稱後按鍵盤上的搜尋，再從結果裡選一個。
-- 介面語言跟著電視的系統語言，目前有繁體中文和英文。
+## Use
 
-## 用到的網路服務
+- Open the app and it goes full screen and keeps the display on.
+- On first launch it guesses your city from your network location to show the weather.
+- Press **OK** on the remote to change the city: type a name, press search on the keyboard, then pick one of the results.
+- The interface follows the TV system language. English and Traditional Chinese are available.
 
-MomenTV 不需要帳號，也不蒐集任何資料，但會連到下列服務：
+## Network services
 
-| 服務 | 用途 |
+MomenTV needs no account and collects no data, but it does connect to these services:
+
+| Service | Used for |
 |---|---|
-| [Open-Meteo](https://open-meteo.com) | 天氣資料、搜尋城市 |
-| [Lorem Picsum](https://picsum.photos) | 隨機背景照片 |
-| [ipwho.is](https://ipwho.is) | 依 IP 位址猜測所在城市（只在還沒選城市，或你選了「自動偵測我的所在地」時） |
+| [Open-Meteo](https://open-meteo.com) | Weather data and city search |
+| [Lorem Picsum](https://picsum.photos) | Random background photos |
+| [ipwho.is](https://ipwho.is) | Guessing your city from your IP address (only before you have picked a city, or when you choose "Detect my location automatically") |
 
-## 自己建置
+## Build
 
-需要 JDK 17 以上和 Android SDK（platform 36）。
+You need JDK 17 or later and the Android SDK (platform 36).
 
 ```sh
 ./gradlew assembleDebug
 ```
 
-APK 會在 `app/build/outputs/apk/debug/`。
+The APK ends up in `app/build/outputs/apk/debug/`.
 
-## 發布
+## Release
 
-推一個 `v` 開頭的 tag（例如 `v0.1.0`），GitHub Actions 就會建置簽章過的 APK 並建立 Release。簽章金鑰由 repo 的 secrets 提供：`KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`。
+Push a tag that starts with `v`, such as `v0.1.0`, and GitHub Actions builds a signed APK and creates the release. The signing key comes from the repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
 
-## 授權
+## License
 
-以 [GPL-3.0](LICENSE) 授權釋出。
+Released under the [GPL-3.0](LICENSE).
