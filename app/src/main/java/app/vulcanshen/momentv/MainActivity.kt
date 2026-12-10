@@ -45,7 +45,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
@@ -55,6 +54,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -174,25 +174,37 @@ fun MomentScreen() {
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.65f))))
+                .background(Color.Black.copy(alpha = 0.3f))
         )
-        Column(Modifier.align(Alignment.BottomStart).padding(48.dp)) {
-            Text(
-                now.format(DateTimeFormatter.ofPattern("HH:mm")),
-                color = Color.White, fontSize = 112.sp, fontWeight = FontWeight.Light, style = shadowed,
-            )
-            Text(
-                now.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)),
-                color = Color.White, fontSize = 26.sp, style = shadowed,
-            )
-            Text(
-                weatherLine(place, weather),
-                Modifier.padding(top = 8.dp),
-                color = Color.White, fontSize = 22.sp, style = shadowed,
-            )
+        // Four blocks, each centered in its own quarter of the screen. The lower row is taller
+        // because a six-week month needs the room.
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.weight(2f)) {
+                Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
+                    weather?.let { WeekForecast(it.days, now.toLocalDate()) }
+                }
+                Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
+                    TodayWeather(place, weather)
+                }
+            }
+            Row(Modifier.weight(3f)) {
+                Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            now.format(DateTimeFormatter.ofPattern("HH:mm")),
+                            color = Color.White, fontSize = 112.sp, fontWeight = FontWeight.Light, style = shadowed,
+                        )
+                        Text(
+                            now.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)),
+                            color = Color.White, fontSize = 26.sp, style = shadowed,
+                        )
+                    }
+                }
+                Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
+                    MonthCalendar(now.toLocalDate())
+                }
+            }
         }
-        MonthCalendar(now.toLocalDate(), Modifier.align(Alignment.BottomEnd).padding(48.dp))
-        weather?.let { WeekForecast(it.days, now.toLocalDate(), Modifier.align(Alignment.TopStart).padding(48.dp)) }
     }
 
     when (panel) {
@@ -224,11 +236,33 @@ fun MomentScreen() {
 }
 
 @Composable
-private fun weatherLine(place: Place?, weather: Weather?): String {
-    if (place == null) return stringResource(R.string.set_location_hint)
-    if (weather == null) return place.name
-    val (emoji, label) = weatherLook(weather.code)
-    return "$emoji ${weather.temp}°C  ${stringResource(label)}  ·  ${place.name}  ·  ${weather.days.first().high}° / ${weather.days.first().low}°"
+fun TodayWeather(place: Place?, weather: Weather?, modifier: Modifier = Modifier) {
+    Column(
+        modifier
+            .background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+            .padding(horizontal = 28.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (place == null) {
+            Text(
+                stringResource(R.string.set_location_hint),
+                Modifier.width(300.dp),
+                color = Color.White, fontSize = 18.sp, textAlign = TextAlign.Center,
+            )
+            return@Column
+        }
+        if (weather != null) {
+            val (emoji, label) = weatherLook(weather.code)
+            val today = weather.days.first()
+            Text("$emoji ${weather.temp}°C", color = Color.White, fontSize = 56.sp, fontWeight = FontWeight.Light)
+            Text(
+                "${stringResource(label)}  ·  ${today.high}° / ${today.low}°",
+                Modifier.padding(bottom = 4.dp),
+                color = Color.White, fontSize = 20.sp,
+            )
+        }
+        Text(place.name, color = Color.White.copy(alpha = 0.7f), fontSize = 18.sp)
+    }
 }
 
 @Composable
@@ -240,7 +274,7 @@ fun WeekForecast(days: List<DayForecast>, today: LocalDate, modifier: Modifier =
             .padding(horizontal = 8.dp, vertical = 12.dp),
     ) {
         for (day in days) {
-            Column(Modifier.width(60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.width(56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 // Today gets the same white highlight as in the calendar.
                 val isToday = day.date == today
                 Text(
@@ -300,8 +334,8 @@ fun MonthCalendar(today: LocalDate, modifier: Modifier = Modifier) {
 private fun DayCell(text: String, highlighted: Boolean = false, dimmed: Boolean = false) {
     Box(
         Modifier
-            .padding(2.dp)
-            .size(34.dp)
+            .padding(1.dp)
+            .size(30.dp)
             .background(if (highlighted) Color.White else Color.Transparent, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
