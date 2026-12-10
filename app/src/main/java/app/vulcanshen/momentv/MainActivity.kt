@@ -1,6 +1,9 @@
 package app.vulcanshen.momentv
 
+import android.app.Activity
 import android.content.Context
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.os.Bundle
 import android.text.format.DateFormat
 import android.view.WindowManager
@@ -15,6 +18,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -74,7 +78,28 @@ private const val RETRY_MS = 60_000L
 
 private val shadowed = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(0f, 2f), 8f))
 
+private enum class Panel { Menu, Location, Language }
+
+/** Languages offered in settings, each shown under its own name. */
+private val LANGUAGES = listOf(
+    "en" to "English",
+    "zh-TW" to "繁體中文",
+    "ja" to "日本語",
+    "ko" to "한국어",
+    "es" to "Español",
+)
+
 class MainActivity : ComponentActivity() {
+    // Apply the language chosen in settings (or the system one) to resources and to date formatting.
+    override fun attachBaseContext(newBase: Context) {
+        val tag = newBase.getSharedPreferences("settings", Context.MODE_PRIVATE).getString("language", null)
+        val locale = if (tag != null) Locale.forLanguageTag(tag) else Resources.getSystem().configuration.locales[0]
+        Locale.setDefault(locale)
+        val config = Configuration(newBase.resources.configuration)
+        config.setLocale(locale)
+        super.attachBaseContext(newBase.createConfigurationContext(config))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -92,7 +117,7 @@ fun MomentScreen() {
     var weather by remember { mutableStateOf<Weather?>(null) }
     var now by remember { mutableStateOf(LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)) }
     var wallpaper by remember { mutableStateOf<ImageBitmap?>(null) }
-    var showSettings by remember { mutableStateOf(false) }
+    var panel by remember { mutableStateOf<Panel?>(null) }
     val focus = remember { FocusRequester() }
 
     LaunchedEffect(Unit) {
@@ -128,8 +153,8 @@ fun MomentScreen() {
             delay(if (latest != null) WEATHER_INTERVAL_MS else RETRY_MS)
         }
     }
-    LaunchedEffect(showSettings) {
-        if (!showSettings) focus.requestFocus()
+    LaunchedEffect(panel) {
+        if (panel == null) focus.requestFocus()
     }
 
     Box(
@@ -138,7 +163,7 @@ fun MomentScreen() {
             .background(Color.Black)
             .focusRequester(focus)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                showSettings = true
+                panel = Panel.Menu
             }
     ) {
         Crossfade(wallpaper, Modifier.fillMaxSize(), tween(2000), label = "wallpaper") { image ->
@@ -170,15 +195,31 @@ fun MomentScreen() {
         weather?.let { WeekForecast(it.days, now.toLocalDate(), Modifier.align(Alignment.TopStart).padding(48.dp)) }
     }
 
-    if (showSettings) {
-        SettingsDialog(
+    when (panel) {
+        Panel.Menu -> SettingsPanel(stringResource(R.string.settings_title), onDismiss = { panel = null }) {
+            Action(stringResource(R.string.location_title)) { panel = Panel.Location }
+            Action(stringResource(R.string.language_title)) { panel = Panel.Language }
+        }
+        Panel.Location -> LocationPanel(
             onPick = {
                 savePlace(prefs, it)
                 place = it
-                showSettings = false
+                panel = null
             },
-            onDismiss = { showSettings = false },
+            onDismiss = { panel = Panel.Menu },
         )
+        Panel.Language -> SettingsPanel(stringResource(R.string.language_title), onDismiss = { panel = Panel.Menu }) {
+            val current = prefs.getString("language", null)
+            val choices = listOf(null to stringResource(R.string.language_system)) + LANGUAGES
+            choices.forEach { (tag, name) ->
+                Action(if (tag == current) "✓  $name" else name) {
+                    // A null tag removes the setting, which means following the system language.
+                    prefs.edit().putString("language", tag).apply()
+                    (context as Activity).recreate()
+                }
+            }
+        }
+        null -> {}
     }
 }
 
@@ -277,8 +318,27 @@ private fun DayCell(text: String, highlighted: Boolean = false, dimmed: Boolean 
     }
 }
 
+/** A settings dialog pinned to the top of the screen so the TV on-screen keyboard does not cover it. */
 @Composable
-fun SettingsDialog(onPick: (Place) -> Unit, onDismiss: () -> Unit) {
+private fun SettingsPanel(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(Modifier.fillMaxSize().padding(top = 24.dp), contentAlignment = Alignment.TopCenter) {
+            Column(
+                Modifier
+                    .width(460.dp)
+                    .background(Color(0xFF202124), RoundedCornerShape(16.dp))
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(title, color = Color.White, fontSize = 22.sp)
+                content()
+            }
+        }
+    }
+}
+
+@Composable
+private fun LocationPanel(onPick: (Place) -> Unit, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<Place>?>(null) }
@@ -289,45 +349,33 @@ fun SettingsDialog(onPick: (Place) -> Unit, onDismiss: () -> Unit) {
         if (!results.isNullOrEmpty()) firstResult.requestFocus()
     }
 
-    // Pinned to the top of the screen so the TV on-screen keyboard does not cover it.
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().padding(top = 24.dp), contentAlignment = Alignment.TopCenter) {
-            Column(
-                Modifier
-                    .width(460.dp)
-                    .background(Color(0xFF202124), RoundedCornerShape(16.dp))
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(stringResource(R.string.settings_title), color = Color.White, fontSize = 22.sp)
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    placeholder = { Text(stringResource(R.string.search_hint)) },
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = {
-                        if (query.isNotBlank()) {
-                            scope.launch { results = searchPlaces(query, Locale.getDefault()) }
-                        }
-                    }),
-                )
-                results?.let { list ->
-                    if (list.isEmpty()) {
-                        Text(stringResource(R.string.no_results), color = Color.White.copy(alpha = 0.7f), fontSize = 16.sp)
-                    }
-                    list.forEachIndexed { i, found ->
-                        Action(
-                            listOf(found.name, found.region).filter { it.isNotEmpty() }.joinToString("  ·  "),
-                            if (i == 0) Modifier.focusRequester(firstResult) else Modifier,
-                        ) { onPick(found) }
-                    }
+    SettingsPanel(stringResource(R.string.location_title), onDismiss) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            placeholder = { Text(stringResource(R.string.search_hint)) },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = {
+                if (query.isNotBlank()) {
+                    scope.launch { results = searchPlaces(query, Locale.getDefault()) }
                 }
-                Action(stringResource(R.string.use_ip)) {
-                    scope.launch { locateByIp()?.let(onPick) }
-                }
+            }),
+        )
+        results?.let { list ->
+            if (list.isEmpty()) {
+                Text(stringResource(R.string.no_results), color = Color.White.copy(alpha = 0.7f), fontSize = 16.sp)
             }
+            list.forEachIndexed { i, found ->
+                Action(
+                    listOf(found.name, found.region).filter { it.isNotEmpty() }.joinToString("  ·  "),
+                    if (i == 0) Modifier.focusRequester(firstResult) else Modifier,
+                ) { onPick(found) }
+            }
+        }
+        Action(stringResource(R.string.use_ip)) {
+            scope.launch { locateByIp()?.let(onPick) }
         }
     }
 }

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_location_hint">Pulsa OK para elegir la ciudad del pronóstico</string>
+    <string name="settings_title">Ajustes</string>
+    <string name="location_title">Ciudad del pronóstico</string>
+    <string name="language_title">Idioma</string>
+    <string name="language_system">Igual que el sistema</string>
+    <string name="search_hint">Nombre de la ciudad</string>
+    <string name="use_ip">Detectar mi ubicación</string>
+    <string name="no_results">No se encontró ninguna ciudad</string>
+    <string name="weather_clear">Despejado</string>
+    <string name="weather_partly_cloudy">Parcialmente nublado</string>
+    <string name="weather_overcast">Nublado</string>
+    <string name="weather_fog">Niebla</string>
+    <string name="weather_drizzle">Llovizna</string>
+    <string name="weather_rain">Lluvia</string>
+    <string name="weather_snow">Nieve</string>
+    <string name="weather_thunderstorm">Tormenta</string>
+</resources>
