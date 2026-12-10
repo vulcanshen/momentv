@@ -157,6 +157,7 @@ fun MomentScreen() {
     // The chosen scene replaces the photos once its video is on the device; until then the photos stay.
     LaunchedEffect(sceneId) {
         sceneFile = null
+        pruneMedia(context, sceneId, sound == "music")
         val scene = SCENES.find { it.id == sceneId } ?: return@LaunchedEffect
         while (sceneFile == null) {
             sceneFile = fetchScene(context, scene)
@@ -165,6 +166,7 @@ fun MomentScreen() {
     }
     LaunchedEffect(sound) {
         music = null
+        pruneMedia(context, sceneId, sound == "music")
         while (sound == "music" && music == null) {
             music = fetchMusic(context)
             if (music == null) delay(RETRY_MS)

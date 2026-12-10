@@ -28,8 +28,8 @@ Requires Android TV 8.0 or later.
 - Open the app and it goes full screen and keeps the display on.
 - On first launch it guesses your city from your network location to show the weather.
 - Press **OK** on the remote to open the settings, where you can change the weather city, the background, the sound and the language.
-- The background is random photos unless you pick a scene. A scene is a looping video with sound; it is downloaded the first time you pick it and kept on the TV. Use the TV volume to turn the sound down.
-- Under **Sound** you can swap the sound of the scene for piano music, or turn sound off. The music also plays over the photos, and is downloaded the first time you choose it.
+- The background is random photos unless you pick a scene. A scene is a looping video with sound; it is downloaded when you pick it and kept on the TV until you pick another background. Use the TV volume to turn the sound down.
+- Under **Sound** you can swap the sound of the scene for piano music, or turn sound off. The music also plays over the photos; it is downloaded when you choose it and removed when you switch away. Only the scene and the music in use take up space on the TV, about 50 MB at most.
 - To change the city, type a name, press search on the keyboard, then pick one of the results.
 - The interface follows the TV system language unless you pick one yourself. English, Traditional Chinese, Japanese, Korean and Spanish are available.
 
@@ -41,7 +41,7 @@ MomenTV needs no account and collects no data, but it does connect to these serv
 |---|---|
 | [Open-Meteo](https://open-meteo.com) | Weather data and city search |
 | [Lorem Picsum](https://picsum.photos) | Random background photos |
-| [GitHub](https://github.com/vulcanshen/momentv/releases/tag/media) | Downloading a scene video, or the music, the first time you pick it |
+| [GitHub](https://github.com/vulcanshen/momentv/releases/tag/media) | Downloading a scene video, or the music, when you pick it |
 | [ipwho.is](https://ipwho.is) | Guessing your city from your IP address (only before you have picked a city, or when you choose "Detect my location automatically") |
 
 ## Scenes
