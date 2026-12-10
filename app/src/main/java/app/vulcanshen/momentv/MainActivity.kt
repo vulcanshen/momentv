@@ -80,7 +80,7 @@ private const val WALLPAPER_INTERVAL_MS = 10 * 60_000L
 private const val WEATHER_INTERVAL_MS = 30 * 60_000L
 private const val RETRY_MS = 60_000L
 
-private val SCREEN_MARGIN_X = 34.dp
+private val SCREEN_MARGIN_X = 41.dp
 private val SCREEN_MARGIN_Y = 40.dp
 private val PANEL_PADDING = 16.dp
 private val TOP_ROW_HEIGHT = 136.dp
