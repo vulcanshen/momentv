@@ -1,3 +1,5 @@
+<img src="docs/icon.png" width="96" alt="">
+
 # MomenTV
 
 English | [繁體中文](README.zh-Hant.md)
