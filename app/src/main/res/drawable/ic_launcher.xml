@@ -1,16 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Drawn from art/icon.svg: a clock face with a mountain view inside it. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="48dp"
     android:height="48dp"
-    android:viewportWidth="48"
-    android:viewportHeight="48">
-    <path
-        android:fillColor="#1B2A4A"
-        android:pathData="M24,24m-22,0a22,22 0,1 1,44 0a22,22 0,1 1,-44 0" />
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <path android:pathData="M112,0 H400 A112,112 0 0 1 512,112 V400 A112,112 0 0 1 400,512 H112 A112,112 0 0 1 0,400 V112 A112,112 0 0 1 112,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="512">
+                <item android:offset="0" android:color="#FF111827" />
+                <item android:offset="1" android:color="#FF1F2A44" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <group>
+        <clip-path android:pathData="M88,256 a168,168 0 1 0 336,0 a168,168 0 1 0 -336,0" />
+        <path android:pathData="M80,80 H432 V432 H80 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="0" android:startY="80" android:endX="0" android:endY="432">
+                    <item android:offset="0" android:color="#FF5B7DB8" />
+                    <item android:offset="1" android:color="#FFF2B880" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path
+            android:fillColor="#33446B"
+            android:pathData="M80,432 V300 L170,232 L236,290 L310,214 L384,286 L432,256 V432 Z" />
+        <path
+            android:fillColor="#1C2742"
+            android:pathData="M80,432 V352 L190,300 L290,350 L380,310 L432,336 V432 Z" />
+    </group>
     <path
         android:strokeColor="#FFFFFF"
-        android:strokeWidth="3"
+        android:strokeWidth="16"
+        android:pathData="M88,256 a168,168 0 1 0 336,0 a168,168 0 1 0 -336,0" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="18"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M24,12 L24,24 L32,29" />
+        android:pathData="M256,150 V256 L326,296" />
 </vector>
