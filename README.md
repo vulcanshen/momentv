@@ -25,6 +25,7 @@ Requires Android TV 8.0 or later.
 - On first launch it guesses your city from your network location to show the weather.
 - Press **OK** on the remote to open the settings, where you can change the weather city, the background and the language.
 - The background is random photos unless you pick a scene. A scene is a looping video with sound; it is downloaded the first time you pick it and kept on the TV. Use the TV volume to turn the sound down.
+- Under **Sound** you can swap the sound of the scene for piano music, or turn sound off. The music also plays over the photos, and is downloaded the first time you choose it.
 - To change the city, type a name, press search on the keyboard, then pick one of the results.
 - The interface follows the TV system language unless you pick one yourself. English, Traditional Chinese, Japanese, Korean and Spanish are available.
 
@@ -36,7 +37,7 @@ MomenTV needs no account and collects no data, but it does connect to these serv
 |---|---|
 | [Open-Meteo](https://open-meteo.com) | Weather data and city search |
 | [Lorem Picsum](https://picsum.photos) | Random background photos |
-| [GitHub](https://github.com/vulcanshen/momentv/releases/tag/media) | Downloading a scene video the first time you pick it |
+| [GitHub](https://github.com/vulcanshen/momentv/releases/tag/media) | Downloading a scene video, or the music, the first time you pick it |
 | [ipwho.is](https://ipwho.is) | Guessing your city from your IP address (only before you have picked a city, or when you choose "Detect my location automatically") |
 
 ## Scenes
@@ -50,6 +51,10 @@ MomenTV needs no account and collects no data, but it does connect to these serv
 | Gallatin Range · Yellowstone | [Video](https://www.nps.gov/yell/learn/photosmultimedia/vl_gallatinswinter.htm), sound from the [soundscapes](https://www.nps.gov/yell/learn/photosmultimedia/sounds-soundscapes.htm) |
 
 All of it comes from the Yellowstone National Park video and sound libraries, is in the public domain, and is used courtesy of the National Park Service. The clips are edited into seamless loops with `tools/make-loop.sh`, silent ones are given an ambient recording with `tools/add-sound.sh` (both need ffmpeg), and the results are published as files of the [`media` release](../../releases/tag/media).
+
+## Music
+
+The music is four slow pieces from the [Open Goldberg Variations](https://www.opengoldbergvariations.org/): J.S. Bach's Goldberg Variations, BWV 988, played by Kimiko Ishizaka and released under CC0. The files are unchanged copies of the ones on [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Open_Goldberg_Variations).
 
 ## Build
 

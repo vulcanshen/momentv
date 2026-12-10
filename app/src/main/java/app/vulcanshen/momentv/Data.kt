@@ -34,6 +34,9 @@ val SCENES = listOf(
     Scene("gallatin-range", "Gallatin Range · Yellowstone", "$MEDIA/gallatin-range.mp4"),
 )
 
+/** Slow pieces from the Open Goldberg Variations, played in place of a scene's own sound. */
+val MUSIC = listOf("aria", "variatio-13", "variatio-25", "aria-da-capo")
+
 data class DayForecast(val date: LocalDate, val code: Int, val high: Int, val low: Int)
 
 /** Current conditions plus a daily forecast starting today. */
@@ -60,14 +63,21 @@ suspend fun fetchWallpaper(): ImageBitmap? = withContext(Dispatchers.IO) {
 }
 
 /** The local copy of a scene video, downloading it first if needed; null when the download fails. */
-suspend fun fetchScene(context: Context, scene: Scene): File? = withContext(Dispatchers.IO) {
-    val file = File(context.filesDir, "scenes/${scene.id}.mp4")
+suspend fun fetchScene(context: Context, scene: Scene): File? =
+    fetchMedia(context, "scenes/${scene.id}.mp4", scene.url)
+
+/** The local copies of all the music, downloading what is missing; null when a download fails. */
+suspend fun fetchMusic(context: Context): List<File>? =
+    MUSIC.map { fetchMedia(context, "music/$it.ogg", "$MEDIA/music-$it.ogg") ?: return null }
+
+private suspend fun fetchMedia(context: Context, path: String, url: String): File? = withContext(Dispatchers.IO) {
+    val file = File(context.filesDir, path)
     if (file.exists()) return@withContext file
     runCatching {
         file.parentFile?.mkdirs()
         // Download under another name so an interrupted download is never mistaken for a whole file.
         val partial = File(file.path + ".part")
-        get(scene.url) { input -> partial.outputStream().use { input.copyTo(it) } }
+        get(url) { input -> partial.outputStream().use { input.copyTo(it) } }
         check(partial.renameTo(file))
         file
     }.getOrNull()

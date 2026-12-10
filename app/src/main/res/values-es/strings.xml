@@ -6,6 +6,11 @@
     <string name="background_title">Fondo</string>
     <string name="background_photos">Fotos aleatorias</string>
     <string name="downloading_scene">Descargando escena…</string>
+    <string name="sound_title">Sonido</string>
+    <string name="sound_ambient">Sonido ambiente</string>
+    <string name="sound_music">Música</string>
+    <string name="sound_off">Sin sonido</string>
+    <string name="downloading_music">Descargando música…</string>
     <string name="language_title">Idioma</string>
     <string name="language_system">Igual que el sistema</string>
     <string name="search_hint">Nombre de la ciudad</string>

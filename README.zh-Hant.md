@@ -25,6 +25,7 @@ MomenTV 沒有上架 Google Play，要自己把 APK 送到電視上安裝。
 - 第一次開啟時，會依網路位置猜測你所在的城市來顯示天氣。
 - 按遙控器的 **OK 鍵**會打開設定，可以換天氣的城市、背景和介面語言。
 - 背景預設是隨機照片，也可以改選場景。場景是有聲音的循環影片，第一次選的時候會下載並存在電視裡。想小聲一點，用電視的音量鍵調整。
+- 在「**聲音**」裡可以把場景的環境音換成鋼琴音樂，或是關掉聲音。背景是照片時也能播音樂；音樂同樣在第一次選用時下載。
 - 換城市時，輸入城市名稱後按鍵盤上的搜尋，再從結果裡選一個。
 - 介面語言預設跟著電視的系統語言，也可以自己指定。目前有英文、繁體中文、日文、韓文和西班牙文。
 
@@ -36,7 +37,7 @@ MomenTV 不需要帳號，也不蒐集任何資料，但會連到下列服務：
 |---|---|
 | [Open-Meteo](https://open-meteo.com) | 天氣資料、搜尋城市 |
 | [Lorem Picsum](https://picsum.photos) | 隨機背景照片 |
-| [GitHub](https://github.com/vulcanshen/momentv/releases/tag/media) | 第一次選某個場景時下載它的影片 |
+| [GitHub](https://github.com/vulcanshen/momentv/releases/tag/media) | 第一次選某個場景或選用音樂時，下載對應的檔案 |
 | [ipwho.is](https://ipwho.is) | 依 IP 位址猜測所在城市（只在還沒選城市，或你選了「自動偵測我的所在地」時） |
 
 ## 場景
@@ -50,6 +51,10 @@ MomenTV 不需要帳號，也不蒐集任何資料，但會連到下列服務：
 | Gallatin Range · Yellowstone | [影片](https://www.nps.gov/yell/learn/photosmultimedia/vl_gallatinswinter.htm)，聲音取自[環境錄音](https://www.nps.gov/yell/learn/photosmultimedia/sounds-soundscapes.htm) |
 
 素材全部來自 Yellowstone National Park 的影片庫與聲音庫，屬公有領域，由 National Park Service 提供。影片用 `tools/make-loop.sh` 剪成頭尾相接的循環，沒有聲音的片段再用 `tools/add-sound.sh` 配上環境錄音（兩者都需要 ffmpeg），成品放在 [`media` Release](../../releases/tag/media) 裡。
+
+## 音樂
+
+音樂是 [Open Goldberg Variations](https://www.opengoldbergvariations.org/) 裡的四首慢板：J.S. Bach 的 Goldberg Variations（BWV 988），由 Kimiko Ishizaka 演奏，以 CC0 釋出。檔案原封不動取自 [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Open_Goldberg_Variations)。
 
 ## 自己建置
 

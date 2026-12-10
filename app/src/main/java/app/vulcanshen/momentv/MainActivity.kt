@@ -101,7 +101,7 @@ private val RIGHT_COLUMN_WIDTH = 292.dp
 
 private val shadowed = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(0f, 2f), 8f))
 
-private enum class Panel { Menu, Location, Background, Language }
+private enum class Panel { Menu, Location, Background, Sound, Language }
 
 /** Languages offered in settings, each shown under its own name. */
 private val LANGUAGES = listOf(
@@ -142,6 +142,9 @@ fun MomentScreen() {
     var wallpaper by remember { mutableStateOf<ImageBitmap?>(null) }
     var sceneId by remember { mutableStateOf(prefs.getString("scene", null)) }
     var sceneFile by remember { mutableStateOf<File?>(null) }
+    // null is the sound of the scene itself; the other values are "music" and "off".
+    var sound by remember { mutableStateOf(prefs.getString("sound", null)) }
+    var music by remember { mutableStateOf<List<File>?>(null) }
     var panel by remember { mutableStateOf<Panel?>(null) }
     val focus = remember { FocusRequester() }
 
@@ -158,6 +161,13 @@ fun MomentScreen() {
         while (sceneFile == null) {
             sceneFile = fetchScene(context, scene)
             if (sceneFile == null) delay(RETRY_MS)
+        }
+    }
+    LaunchedEffect(sound) {
+        music = null
+        while (sound == "music" && music == null) {
+            music = fetchMusic(context)
+            if (music == null) delay(RETRY_MS)
         }
     }
     val showPhotos = sceneFile == null
@@ -201,9 +211,11 @@ fun MomentScreen() {
                 panel = Panel.Menu
             }
     ) {
+        music?.let { tracks -> key(tracks) { Music(tracks) } }
         val video = sceneFile
         if (video != null) {
-            key(video) { SceneVideo(video) }
+            val muted = sound != null
+            key(video, muted) { SceneVideo(video, muted) }
         } else {
             Crossfade(wallpaper, Modifier.fillMaxSize(), tween(2000), label = "wallpaper") { image ->
                 if (image != null) {
@@ -231,6 +243,12 @@ fun MomentScreen() {
             if (sceneId != null && sceneFile == null) {
                 Text(
                     stringResource(R.string.downloading_scene),
+                    Modifier.align(Alignment.BottomCenter),
+                    color = Color.White, fontSize = 16.sp, style = shadowed,
+                )
+            } else if (sound == "music" && music == null) {
+                Text(
+                    stringResource(R.string.downloading_music),
                     Modifier.align(Alignment.BottomCenter),
                     color = Color.White, fontSize = 16.sp, style = shadowed,
                 )
@@ -268,6 +286,7 @@ fun MomentScreen() {
         Panel.Menu -> SettingsPanel(stringResource(R.string.settings_title), onDismiss = { panel = null }) {
             Action(stringResource(R.string.location_title)) { panel = Panel.Location }
             Action(stringResource(R.string.background_title)) { panel = Panel.Background }
+            Action(stringResource(R.string.sound_title)) { panel = Panel.Sound }
             Action(stringResource(R.string.language_title)) { panel = Panel.Language }
         }
         Panel.Background -> SettingsPanel(stringResource(R.string.background_title), onDismiss = { panel = Panel.Menu }) {
@@ -277,6 +296,20 @@ fun MomentScreen() {
                     // A null id removes the setting, which means the random photos.
                     prefs.edit().putString("scene", id).apply()
                     sceneId = id
+                    panel = null
+                }
+            }
+        }
+        Panel.Sound -> SettingsPanel(stringResource(R.string.sound_title), onDismiss = { panel = Panel.Menu }) {
+            val choices = listOf(
+                null to stringResource(R.string.sound_ambient),
+                "music" to stringResource(R.string.sound_music),
+                "off" to stringResource(R.string.sound_off),
+            )
+            choices.forEach { (value, name) ->
+                Action(if (value == sound) "✓  $name" else name) {
+                    prefs.edit().putString("sound", value).apply()
+                    sound = value
                     panel = null
                 }
             }
@@ -316,16 +349,42 @@ private fun Panel(modifier: Modifier, content: @Composable BoxScope.() -> Unit) 
     )
 }
 
-/** Plays a scene video in a loop, with its sound, for as long as the app is in front. */
+/** Plays the music in a random order, over and over, for as long as the app is in front. */
 @Composable
-private fun SceneVideo(file: File) {
+private fun Music(tracks: List<File>) {
     val context = LocalContext.current
     val player = remember {
         ExoPlayer.Builder(context).build().apply {
             setAudioAttributes(
-                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
+                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
                 true,
             )
+            setMediaItems(tracks.shuffled().map { MediaItem.fromUri(Uri.fromFile(it)) })
+            repeatMode = Player.REPEAT_MODE_ALL
+            prepare()
+        }
+    }
+    LifecycleStartEffect(player) {
+        player.play()
+        onStopOrDispose { player.pause() }
+    }
+    DisposableEffect(player) {
+        onDispose { player.release() }
+    }
+}
+
+/** Plays a scene video in a loop, with its sound, for as long as the app is in front. */
+@Composable
+private fun SceneVideo(file: File, muted: Boolean) {
+    val context = LocalContext.current
+    val player = remember {
+        ExoPlayer.Builder(context).build().apply {
+            // A muted scene must not ask for the audio focus, or it would take it from the music.
+            setAudioAttributes(
+                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
+                !muted,
+            )
+            volume = if (muted) 0f else 1f
             setMediaItem(MediaItem.fromUri(Uri.fromFile(file)))
             repeatMode = Player.REPEAT_MODE_ONE
             videoScalingMode = C.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING
