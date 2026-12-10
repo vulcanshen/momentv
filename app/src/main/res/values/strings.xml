@@ -4,6 +4,9 @@
     <string name="set_location_hint">Press OK to choose a city for the weather</string>
     <string name="settings_title">Settings</string>
     <string name="location_title">Weather location</string>
+    <string name="background_title">Background</string>
+    <string name="background_photos">Random photos</string>
+    <string name="downloading_scene">Downloading scene…</string>
     <string name="language_title">Language</string>
     <string name="language_system">System default</string>
     <string name="search_hint">City name</string>

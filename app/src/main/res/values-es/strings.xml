@@ -3,6 +3,9 @@
     <string name="set_location_hint">Pulsa OK para elegir la ciudad del pronóstico</string>
     <string name="settings_title">Ajustes</string>
     <string name="location_title">Ciudad del pronóstico</string>
+    <string name="background_title">Fondo</string>
+    <string name="background_photos">Fotos aleatorias</string>
+    <string name="downloading_scene">Descargando escena…</string>
     <string name="language_title">Idioma</string>
     <string name="language_system">Igual que el sistema</string>
     <string name="search_hint">Nombre de la ciudad</string>

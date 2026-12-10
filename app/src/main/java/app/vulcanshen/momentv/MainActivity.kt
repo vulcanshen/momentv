@@ -4,8 +4,10 @@ import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
+import android.net.Uri
 import android.os.Bundle
 import android.text.format.DateFormat
+import android.view.SurfaceView
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -35,8 +37,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -61,11 +65,19 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.layout.width
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.io.File
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
@@ -89,7 +101,7 @@ private val RIGHT_COLUMN_WIDTH = 292.dp
 
 private val shadowed = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(0f, 2f), 8f))
 
-private enum class Panel { Menu, Location, Language }
+private enum class Panel { Menu, Location, Background, Language }
 
 /** Languages offered in settings, each shown under its own name. */
 private val LANGUAGES = listOf(
@@ -128,6 +140,8 @@ fun MomentScreen() {
     var weather by remember { mutableStateOf<Weather?>(null) }
     var now by remember { mutableStateOf(LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)) }
     var wallpaper by remember { mutableStateOf<ImageBitmap?>(null) }
+    var sceneId by remember { mutableStateOf(prefs.getString("scene", null)) }
+    var sceneFile by remember { mutableStateOf<File?>(null) }
     var panel by remember { mutableStateOf<Panel?>(null) }
     val focus = remember { FocusRequester() }
 
@@ -137,8 +151,18 @@ fun MomentScreen() {
             delay(1000)
         }
     }
-    LaunchedEffect(Unit) {
-        while (true) {
+    // The chosen scene replaces the photos once its video is on the device; until then the photos stay.
+    LaunchedEffect(sceneId) {
+        sceneFile = null
+        val scene = SCENES.find { it.id == sceneId } ?: return@LaunchedEffect
+        while (sceneFile == null) {
+            sceneFile = fetchScene(context, scene)
+            if (sceneFile == null) delay(RETRY_MS)
+        }
+    }
+    val showPhotos = sceneFile == null
+    LaunchedEffect(showPhotos) {
+        while (showPhotos) {
             val next = fetchWallpaper()
             if (next != null) wallpaper = next
             delay(if (next != null) WALLPAPER_INTERVAL_MS else RETRY_MS)
@@ -177,9 +201,14 @@ fun MomentScreen() {
                 panel = Panel.Menu
             }
     ) {
-        Crossfade(wallpaper, Modifier.fillMaxSize(), tween(2000), label = "wallpaper") { image ->
-            if (image != null) {
-                Image(image, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        val video = sceneFile
+        if (video != null) {
+            key(video) { SceneVideo(video) }
+        } else {
+            Crossfade(wallpaper, Modifier.fillMaxSize(), tween(2000), label = "wallpaper") { image ->
+                if (image != null) {
+                    Image(image, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                }
             }
         }
         Box(
@@ -198,6 +227,13 @@ fun MomentScreen() {
             }
             Panel(Modifier.align(Alignment.BottomEnd).width(RIGHT_COLUMN_WIDTH)) {
                 MonthCalendar(now.toLocalDate())
+            }
+            if (sceneId != null && sceneFile == null) {
+                Text(
+                    stringResource(R.string.downloading_scene),
+                    Modifier.align(Alignment.BottomCenter),
+                    color = Color.White, fontSize = 16.sp, style = shadowed,
+                )
             }
             // The clock sits under the forecast and is sized to span exactly the same width,
             // so its left and right edges line up with that panel.
@@ -231,7 +267,19 @@ fun MomentScreen() {
     when (panel) {
         Panel.Menu -> SettingsPanel(stringResource(R.string.settings_title), onDismiss = { panel = null }) {
             Action(stringResource(R.string.location_title)) { panel = Panel.Location }
+            Action(stringResource(R.string.background_title)) { panel = Panel.Background }
             Action(stringResource(R.string.language_title)) { panel = Panel.Language }
+        }
+        Panel.Background -> SettingsPanel(stringResource(R.string.background_title), onDismiss = { panel = Panel.Menu }) {
+            val choices = listOf(null to stringResource(R.string.background_photos)) + SCENES.map { it.id to it.name }
+            choices.forEach { (id, name) ->
+                Action(if (id == sceneId) "✓  $name" else name) {
+                    // A null id removes the setting, which means the random photos.
+                    prefs.edit().putString("scene", id).apply()
+                    sceneId = id
+                    panel = null
+                }
+            }
         }
         Panel.Location -> LocationPanel(
             onPick = {
@@ -266,6 +314,32 @@ private fun Panel(modifier: Modifier, content: @Composable BoxScope.() -> Unit) 
         contentAlignment = Alignment.Center,
         content = content,
     )
+}
+
+/** Plays a scene video in a loop, with its sound, for as long as the app is in front. */
+@Composable
+private fun SceneVideo(file: File) {
+    val context = LocalContext.current
+    val player = remember {
+        ExoPlayer.Builder(context).build().apply {
+            setAudioAttributes(
+                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
+                true,
+            )
+            setMediaItem(MediaItem.fromUri(Uri.fromFile(file)))
+            repeatMode = Player.REPEAT_MODE_ONE
+            videoScalingMode = C.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING
+            prepare()
+        }
+    }
+    LifecycleStartEffect(player) {
+        player.play()
+        onStopOrDispose { player.pause() }
+    }
+    DisposableEffect(player) {
+        onDispose { player.release() }
+    }
+    AndroidView(factory = { SurfaceView(it).also(player::setVideoSurfaceView) }, modifier = Modifier.fillMaxSize())
 }
 
 @Composable
